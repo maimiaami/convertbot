@@ -1,0 +1,308 @@
+.main-content {
+  background-color: #FFFDF8;
+  padding: 1.5rem 1rem;
+  min-height: auto;
+}
+
+.content-container {
+  max-width: 900px;
+  margin: 0 auto;
+  background: #f5f1e8;
+  border-radius: 20px;
+  padding: 2rem;
+  border: 4px solid #2d3748;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  position: relative;
+}
+
+/* Top Section - Upload and Generate Button */
+.top-section {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+  align-items: stretch;
+}
+
+.upload-section {
+  flex: 1;
+}
+
+.upload-area {
+  border: 3px solid #2d3748;
+  border-style: dashed;
+  border-radius: 12px;
+  padding: 1.5rem;
+  text-align: center;
+  background-color: #ffffff;
+  transition: all 0.3s ease;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.upload-area:hover {
+  border-color: #FCA847;
+  background-color: #fff9f0;
+}
+
+.upload-area.has-file {
+  border-color: #4ecdc4;
+  background-color: #f0fffe;
+}
+
+.file-input {
+  display: none;
+}
+
+.upload-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  color: #2d3748;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.upload-icon {
+  font-size: 2rem;
+}
+
+/* Generate Button */
+.generate-btn {
+  background: linear-gradient(135deg, #FCA847, #f7931e);
+  color: white;
+  border: 3px solid #2d3748;
+  padding: 1.5rem 2.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  min-width: 180px;
+  height: auto;
+}
+
+.generate-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
+.generate-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.generate-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* Project Configuration Section */
+.project-config-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-bottom: 2rem;
+}
+
+/* Metadata Section */
+.metadata-section h3 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #2d3748;
+  margin: 0 0 1.5rem 0;
+  text-align: center;
+}
+
+.metadata-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.metadata-row-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+.metadata-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.metadata-row label {
+  font-weight: 600;
+  color: #2d3748;
+  font-size: 0.85rem;
+  margin-bottom: 0.1rem;
+}
+
+.metadata-row input,
+.metadata-row select {
+  padding: 0.65rem;
+  border: 3px solid #2d3748;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  transition: all 0.2s ease;
+  background-color: white;
+  font-weight: 500;
+  color: #2d3748;
+}
+
+.metadata-row input:focus,
+.metadata-row select:focus {
+  outline: none;
+  border-color: #FCA847;
+  box-shadow: 0 0 0 2px rgba(252, 168, 71, 0.2);
+}
+
+.metadata-row select {
+  cursor: pointer;
+}
+
+/* Project Result Section */
+.project-result-section {
+  margin-top: 2rem;
+  border: 3px solid #2d3748;
+  border-radius: 12px;
+  background: white;
+  overflow: hidden;
+}
+
+.result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  background: #f8f9fa;
+  border-bottom: 2px solid #e9ecef;
+}
+
+.result-header h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #2d3748;
+  font-weight: 700;
+}
+
+.download-btn {
+  background: linear-gradient(135deg, #4ecdc4, #44a08d);
+  color: white;
+  border: 2px solid #2d3748;
+  padding: 0.75rem 1.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.download-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* ASCII Tree Structure */
+.project-structure {
+  padding: 1.5rem;
+  background: #2d3748;
+  color: #ffffff;
+}
+
+.ascii-tree {
+  font-family: 'Courier New', 'Monaco', 'Menlo', monospace;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  margin: 0;
+  color: #ffffff;
+  background: transparent;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .main-content {
+    padding: 1rem;
+  }
+
+  .content-container {
+    padding: 1.5rem;
+    border-width: 3px;
+  }
+
+  .top-section {
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .generate-btn {
+    padding: 1.2rem 2rem;
+    font-size: 0.9rem;
+    border-width: 2px;
+  }
+
+  .metadata-row-pair {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .upload-area {
+    border-width: 2px;
+    padding: 1.2rem;
+  }
+
+  .metadata-row input,
+  .metadata-row select {
+    border-width: 2px;
+    padding: 0.6rem;
+  }
+
+  .metadata-section h3 {
+    font-size: 1.1rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .metadata-grid {
+    gap: 1rem;
+  }
+
+  .result-header {
+    flex-direction: column;
+    gap: 1rem;
+    align-items: stretch;
+  }
+
+  .download-btn {
+    align-self: center;
+  }
+
+  .project-structure {
+    padding: 1rem;
+  }
+
+  .ascii-tree {
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .upload-area {
+    padding: 1rem;
+  }
+
+  .upload-icon {
+    font-size: 1.8rem;
+  }
+
+  .upload-label {
+    font-size: 0.8rem;
+  }
+}

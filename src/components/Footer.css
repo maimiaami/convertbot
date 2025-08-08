@@ -1,0 +1,63 @@
+.footer {
+  background-color: #FFFDF8;
+  padding: 1.5rem 1rem;
+  text-align: center;
+  position: relative;
+}
+
+.footer-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.footer-decoration {
+  display: flex;
+  align-items: center;
+}
+
+.plane-icon {
+  font-size: 1.5rem;
+  transform: rotate(-10deg);
+  animation: fly 3s ease-in-out infinite;
+  color: #4ecdc4;
+}
+
+.footer-text {
+  font-size: 1rem;
+  color: #8b7355;
+  margin: 0;
+  font-weight: 500;
+  max-width: 600px;
+}
+
+@keyframes fly {
+  0%, 100% {
+    transform: rotate(-10deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(-10deg) translateY(-8px);
+  }
+}
+
+@media (max-width: 768px) {
+  .footer {
+    padding: 1rem;
+  }
+
+  .footer-container {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .footer-text {
+    font-size: 0.9rem;
+  }
+
+  .plane-icon {
+    font-size: 1.3rem;
+  }
+}

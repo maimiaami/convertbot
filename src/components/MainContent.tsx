@@ -1,0 +1,190 @@
+import React, {useState} from 'react';
+import './MainContent.css';
+
+const MainContent: React.FC = () => {
+  const [name, setName] = useState('demo');
+  const [springBootVersion, setSpringBootVersion] = useState('4.0.0 (SNAPSHOT)');
+  const [description, setDescription] = useState('Demo project for Spring Boot');
+  const [packageName, setPackageName] = useState('com.example.demo');
+  const [group, setGroup] = useState('com.example');
+  const [artifact, setArtifact] = useState('demo');
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [isGenerated, setIsGenerated] = useState(false);
+  const [projectStructure, setProjectStructure] = useState<string>('');
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setUploadedFile(file);
+      console.log('Uploaded file:', file.name);
+    }
+  };
+
+  const generateProjectStructure = (): string => {
+    const packagePath = packageName.replace(/\./g, '/');
+
+    return `${artifact}/
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   └── ${packagePath}/
+│   │   │       ├── ${name.charAt(0).toUpperCase() + name.slice(1)}Application.java
+│   │   │       ├── controller/
+│   │   │       │   └── CsvController.java
+│   │   │       ├── service/
+│   │   │       │   └── CsvService.java
+│   │   │       └── model/
+│   │   │           └── CsvData.java
+│   │   └── resources/
+│   │       ├── application.properties
+│   │       ├── static/
+│   │       └── templates/
+│   └── test/
+│       └── java/
+│           └── ${packagePath}/
+│               └── ${name.charAt(0).toUpperCase() + name.slice(1)}ApplicationTests.java
+├── pom.xml
+├── .gitignore
+└── README.md`;
+  };
+
+  const handleGenerate = async () => {
+    if (!uploadedFile) {
+      alert('Please upload a CSV file first!');
+      return;
+    }
+
+    setIsGenerating(true);
+
+    // Simulate generation process
+    await new Promise(resolve => setTimeout(resolve, 2000));
+
+    const structure = generateProjectStructure();
+    setProjectStructure(structure);
+    setIsGenerated(true);
+    setIsGenerating(false);
+  };
+
+  const handleDownload = () => {
+    const packagePath = packageName.replace(/\./g, '/');
+
+    const projectFiles = `=== ${artifact}/src/main/java/${packagePath}/${name.charAt(0).toUpperCase() + name.slice(1)}Application.java ===
+package ${packageName};
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class ${name.charAt(0).toUpperCase() + name.slice(1)}Application {
+    public static void main(String[] args) {
+        SpringApplication.run(${name.charAt(0).toUpperCase() + name.slice(1)}Application.class, args);
+    }
+}
+`;
+
+    const blob = new Blob([projectFiles], {type: 'text/plain'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${artifact}-spring-project.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  return (<main className="main-content">
+        <div className="content-container">
+          {/* Upload and Generate Section */}
+          <div className="top-section">
+            <div className="upload-section">
+              <div className={`upload-area ${uploadedFile ? 'has-file' : ''}`}>
+                <input
+                    type="file"
+                    accept=".csv"
+                    onChange={handleFileUpload}
+                    className="file-input"
+                    id="csv-upload"
+                />
+                <label htmlFor="csv-upload" className="upload-label">
+                  <div className="upload-icon">📁</div>
+                  <span>{uploadedFile ? uploadedFile.name : 'CSV 파일 업로드'}</span>
+                </label>
+              </div>
+            </div>
+
+            <button
+                className="generate-btn"
+                onClick={handleGenerate}
+                disabled={isGenerating || !uploadedFile}
+            >
+              {isGenerating ? '생성 중...' : 'Generate Project'}
+            </button>
+          </div>
+
+          {/* Project Configuration */}
+          <div className="project-config-section">
+            <div className="metadata-section">
+              <h3>Project Metadata</h3>
+              <div className="metadata-grid">
+                {/* First Row: Name / Spring Boot */}
+                <div className="metadata-row-pair">
+                  <div className="metadata-row">
+                    <label>Name:</label>
+                    <input type="text" value={name} onChange={(e) => setName(e.target.value)}/>
+                  </div>
+                  <div className="metadata-row">
+                    <label>Spring Boot:</label>
+                    <select value={springBootVersion} onChange={(e) => setSpringBootVersion(e.target.value)}>
+                      <option value="4.0.0 (SNAPSHOT)">4.0.0 (SNAPSHOT)</option>
+                      <option value="3.5.5 (SNAPSHOT)">3.5.5 (SNAPSHOT)</option>
+                      <option value="3.4.9 (SNAPSHOT)">3.4.9 (SNAPSHOT)</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Second Row: Description / Package name */}
+                <div className="metadata-row-pair">
+                  <div className="metadata-row">
+                    <label>Description:</label>
+                    <input type="text" value={description} onChange={(e) => setDescription(e.target.value)}/>
+                  </div>
+                  <div className="metadata-row">
+                    <label>Package name:</label>
+                    <input type="text" value={packageName} onChange={(e) => setPackageName(e.target.value)}/>
+                  </div>
+                </div>
+
+                {/* Third Row: Group / Artifact */}
+                <div className="metadata-row-pair">
+                  <div className="metadata-row">
+                    <label>Group:</label>
+                    <input type="text" value={group} onChange={(e) => setGroup(e.target.value)}/>
+                  </div>
+                  <div className="metadata-row">
+                    <label>Artifact:</label>
+                    <input type="text" value={artifact} onChange={(e) => setArtifact(e.target.value)}/>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Generated Project Structure */}
+          {isGenerated && projectStructure && (<div className="project-result-section">
+                <div className="result-header">
+                  <h3>Generated Spring Boot Project</h3>
+                  <button className="download-btn" onClick={handleDownload}>
+                    📥 Download Project
+                  </button>
+                </div>
+                <div className="project-structure">
+                  <pre className="ascii-tree">{projectStructure}</pre>
+                </div>
+              </div>)}
+        </div>
+      </main>);
+};
+
+export default MainContent;
