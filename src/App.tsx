@@ -1,16 +1,57 @@
-import React from 'react';
-import Header from './components/Header';
-import MainContent from './components/MainContent';
-import Footer from './components/Footer';
+import React, { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom';
+import { v4 as uuidv4 } from 'uuid';
+import SessionPage from './pages/SessionPage';
 import './App.css';
+
+// 새 세션 생성 및 리디렉션 컴포넌트
+const RedirectToNewSession: React.FC = () => {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const newSessionId = uuidv4();
+    navigate(`/CSV2Spring/${newSessionId}`, { replace: true });
+  }, [navigate]);
+
+  return (
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        height: '100vh',
+        flexDirection: 'column',
+        gap: '1rem',
+        backgroundColor: '#FFFDF8'
+      }}>
+        <div style={{ fontSize: '1.2rem', color: '#8b7355' }}>
+          Creating new session............
+        </div>
+        <div style={{
+          width: '50px',
+          height: '50px',
+          border: '3px solid #f3f3f3',
+          borderTop: '3px solid #FCA847',
+          borderRadius: '50%',
+          animation: 'spin 1s linear infinite'
+        }} />
+      </div>
+  );
+};
 
 const App: React.FC = () => {
   return (
-      <div className="App">
-        <Header />
-        <MainContent />
-        <Footer />
-      </div>
+      <Router>
+        <Routes>
+          {/* 루트 경로 - 새 세션으로 리디렉션 */}
+          <Route path="/" element={<RedirectToNewSession />} />
+
+          {/* 세션 페이지 - 유일한 실제 페이지 */}
+          <Route path="/CSV2Spring/:sessionId" element={<SessionPage />} />
+
+          {/* 모든 잘못된 경로 - 새 세션으로 리디렉션 */}
+          <Route path="*" element={<RedirectToNewSession />} />
+        </Routes>
+      </Router>
   );
 };
 
