@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 
 interface ProjectSetupProps {
@@ -15,7 +14,7 @@ interface ProjectSetupProps {
   description: string;
   setDescription: (value: string) => void;
   packageName: string;
-  setPackageName: (value: string) => void;
+  // setPackageName은 제거 - 자동 생성되므로 불필요
   group: string;
   setGroup: (value: string) => void;
   artifact: string;
@@ -65,7 +64,6 @@ const ProjectSetup: React.FC<ProjectSetupProps> = ({
                                                      description,
                                                      setDescription,
                                                      packageName,
-                                                     setPackageName,
                                                      group,
                                                      setGroup,
                                                      artifact,
@@ -104,8 +102,9 @@ const ProjectSetup: React.FC<ProjectSetupProps> = ({
       <div class="tooltip-header">Package name</div>
       <ul class="tooltip-list">
         <li>생성될 Java 패키지의 <strong>루트 패키지명</strong>입니다</li>
-        <li>일반적으로 Group ID와 Artifact ID를 조합하여 자동 생성됩니다</li>
+        <li>Group ID와 Artifact ID를 조합하여 <strong>자동 생성</strong>됩니다</li>
         <li>예: <code>com.example.myapp</code></li>
+        <li><em>이 값은 수정할 수 없으며 자동으로 계산됩니다</em></li>
       </ul>
     `,
     group: `
@@ -225,7 +224,13 @@ const ProjectSetup: React.FC<ProjectSetupProps> = ({
                   <Tooltip content={tooltipContents.packageName}>
                     <label>Package name:</label>
                   </Tooltip>
-                  <input type="text" value={packageName} onChange={(e) => setPackageName(e.target.value)}/>
+                  <input
+                      type="text"
+                      value={packageName}
+                      disabled
+                      className="disabled-input"
+                      placeholder="자동 생성됨 (Group + Artifact)"
+                  />
                 </div>
               </div>
 

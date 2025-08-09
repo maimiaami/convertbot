@@ -25,7 +25,6 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
   const [name, setName] = useState('demo');
   const [springBootVersion, setSpringBootVersion] = useState('4.0.0 (SNAPSHOT)');
   const [description, setDescription] = useState('Demo project for Spring Boot');
-  const [packageName, setPackageName] = useState('com.example.demo');
   const [group, setGroup] = useState('com.example');
   const [artifact, setArtifact] = useState('demo');
   const [projectStructure, setProjectStructure] = useState<string>('');
@@ -34,6 +33,19 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
   // 세션과 파일 업로드 훅 사용
   const { session, isLoading: isSessionLoading } = useSession(sessionId);
   const { uploadedFiles, isUploading, isLoadingFiles, uploadFile, deleteFile, loadFiles, resetFiles } = useFileUpload();
+
+  // Package Name 자동 생성 (Group + Artifact 조합)
+  const packageName = React.useMemo(() => {
+    if (!group.trim() || !artifact.trim()) {
+      return '';
+    }
+
+    // Group과 Artifact를 조합하여 Package Name 생성
+    const cleanGroup = group.trim().toLowerCase();
+    const cleanArtifact = artifact.trim().toLowerCase().replace(/[^a-zA-Z0-9]/g, '');
+
+    return `${cleanGroup}.${cleanArtifact}`;
+  }, [group, artifact]);
 
   // 세션이 변경되거나 준비되면 파일 목록 로드
   useEffect(() => {
@@ -122,6 +134,52 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
     }
   };
 
+  // 프로젝트 생성 전 유효성 검사
+  const validateProjectSettings = (): string[] => {
+    const errors: string[] = [];
+
+    // 1. CSV 파일 검사
+    if (uploadedFiles.length === 0) {
+      errors.push('CSV 파일을 최소 1개 이상 업로드해주세요.');
+    }
+
+    // 2. Name 검사
+    if (!name.trim()) {
+      errors.push('프로젝트 이름(Name)을 입력해주세요.');
+    }
+
+    // 3. Spring Boot Version 검사
+    if (!springBootVersion.trim()) {
+      errors.push('Spring Boot 버전을 선택해주세요.');
+    }
+
+    // 4. Description 검사
+    if (!description.trim()) {
+      errors.push('프로젝트 설명(Description)을 입력해주세요.');
+    }
+
+    // 5. Group 검사
+    if (!group.trim()) {
+      errors.push('Group ID를 입력해주세요.');
+    } else if (!/^[a-z0-9]+(\.+[a-z0-9]+)*$/.test(group.trim())) {
+      errors.push('Group ID는 소문자, 숫자, 점(.)만 사용 가능합니다. (예: com.example)');
+    }
+
+    // 6. Artifact 검사
+    if (!artifact.trim()) {
+      errors.push('Artifact ID를 입력해주세요.');
+    } else if (!/^[a-z0-9-]+$/.test(artifact.trim())) {
+      errors.push('Artifact ID는 소문자, 숫자, 하이픈(-)만 사용 가능합니다. (예: demo-project)');
+    }
+
+    // 7. Package Name 검사 (자동 생성되지만 유효성 확인)
+    if (!packageName.trim()) {
+      errors.push('Package Name이 생성되지 않았습니다. Group과 Artifact를 확인해주세요.');
+    }
+
+    return errors;
+  };
+
   const generateProjectStructure = (): string => {
     const packagePath = packageName.replace(/\./g, '/');
 
@@ -151,20 +209,28 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
   };
 
   const handleGenerate = async () => {
-    if (uploadedFiles.length === 0) {
-      showPopup('CSV 파일을 먼저 업로드해주세요!', 'warning');
+    console.log('[MainContent] Generate button clicked, running validation...');
+
+    // 유효성 검사 실행
+    const validationErrors = validateProjectSettings();
+
+    if (validationErrors.length > 0) {
+      console.log('[MainContent] Validation failed:', validationErrors);
+      // 첫 번째 에러만 표시
+      showPopup(validationErrors[0], 'warning');
       return;
     }
 
-    if (!name.trim()) {
-      showPopup('프로젝트 이름을 입력해주세요.', 'warning');
-      return;
-    }
-
-    if (!packageName.trim()) {
-      showPopup('패키지 이름을 입력해주세요.', 'warning');
-      return;
-    }
+    console.log('[MainContent] Validation passed, starting project generation...');
+    console.log('[MainContent] Project settings:', {
+      name,
+      springBootVersion,
+      description,
+      group,
+      artifact,
+      packageName,
+      fileCount: uploadedFiles.length
+    });
 
     setProjectState('generating');
 
@@ -251,7 +317,7 @@ public class ${name.charAt(0).toUpperCase() + name.slice(1)}Application {
                 description={description}
                 setDescription={setDescription}
                 packageName={packageName}
-                setPackageName={setPackageName}
+                // packageName은 더 이상 setter가 필요없음 (자동 생성)
                 group={group}
                 setGroup={setGroup}
                 artifact={artifact}
