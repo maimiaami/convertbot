@@ -1,5 +1,7 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useSession } from '../hooks/useSession';
+import { useFileUpload } from '../hooks/useFileUpload';
 import PopupManager from './PopupManager';
 import ProjectSetup from './ProjectSetup';
 import GeneratingState from './GeneratingState';
@@ -15,7 +17,11 @@ interface PopupData {
 
 type ProjectState = 'setup' | 'generating' | 'completed';
 
-const MainContent: React.FC = () => {
+interface MainContentProps {
+  sessionId?: string;
+}
+
+const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
   const [projectState, setProjectState] = useState<ProjectState>('setup');
   const [name, setName] = useState('demo');
   const [springBootVersion, setSpringBootVersion] = useState('4.0.0 (SNAPSHOT)');
@@ -23,9 +29,22 @@ const MainContent: React.FC = () => {
   const [packageName, setPackageName] = useState('com.example.demo');
   const [group, setGroup] = useState('com.example');
   const [artifact, setArtifact] = useState('demo');
-  const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const [projectStructure, setProjectStructure] = useState<string>('');
   const [popups, setPopups] = useState<PopupData[]>([]);
+
+  // 세션과 파일 업로드 훅 사용
+  const { session, isLoading: isSessionLoading } = useSession(sessionId);
+  const { uploadedFiles, isUploading, uploadFile, deleteFile, loadFiles, resetFiles } = useFileUpload();
+
+  // 세션이 준비되면 파일 목록 로드
+  useEffect(() => {
+    if (session?.id) {
+      loadFiles(session.id).catch(err => {
+        console.error('Failed to load files:', err);
+        showPopup('파일 목록을 불러오는데 실패했습니다.', 'error');
+      });
+    }
+  }, [session?.id]);
 
   const showPopup = (message: string, type: 'error' | 'warning' | 'info' = 'error') => {
     const newPopup: PopupData = {
@@ -34,7 +53,6 @@ const MainContent: React.FC = () => {
       type,
       timestamp: Date.now()
     };
-
     setPopups(prev => [newPopup, ...prev]);
   };
 
@@ -42,7 +60,12 @@ const MainContent: React.FC = () => {
     setPopups(prev => prev.filter(popup => popup.id !== id));
   };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!session?.id) {
+      showPopup('세션이 준비되지 않았습니다. 잠시 후 다시 시도해주세요.', 'error');
+      return;
+    }
+
     const files = Array.from(event.target.files || []);
     const csvFiles = files.filter(file => file.name.toLowerCase().endsWith('.csv'));
 
@@ -52,29 +75,47 @@ const MainContent: React.FC = () => {
     }
 
     const totalFiles = uploadedFiles.length + csvFiles.length;
-    if (totalFiles > 20) {
+    if (totalFiles > (session.maxFiles || 20)) {
       showPopup(
-          `최대 20개 파일까지만 업로드 가능합니다.\n현재: ${uploadedFiles.length}개, 추가하려는 파일: ${csvFiles.length}개`,
+          `최대 ${session.maxFiles || 20}개 파일까지만 업로드 가능합니다.\n현재: ${uploadedFiles.length}개, 추가하려는 파일: ${csvFiles.length}개`,
           'error'
       );
       return;
     }
 
-    setUploadedFiles(prev => [...prev, ...csvFiles]);
-    console.log('Uploaded files:', csvFiles.map(f => f.name));
-
-    showPopup(
-        `${csvFiles.length}개의 CSV 파일이 성공적으로 업로드되었습니다.`,
-        'info'
-    );
+    // 각 파일을 순차적으로 업로드
+    for (const file of csvFiles) {
+      try {
+        await uploadFile(session.id, file);
+        showPopup(`${file.name} 파일이 성공적으로 업로드되었습니다.`, 'info');
+      } catch (error) {
+        console.error('Upload error:', error);
+        showPopup(`${file.name} 파일 업로드에 실패했습니다: ${error}`, 'error');
+      }
+    }
 
     event.target.value = '';
   };
 
-  const handleRemoveFile = (indexToRemove: number) => {
-    const removedFile = uploadedFiles[indexToRemove];
-    setUploadedFiles(prev => prev.filter((_, index) => index !== indexToRemove));
-    showPopup(`${removedFile.name} 파일이 제거되었습니다.`, 'info');
+  const handleRemoveFile = async (indexToRemove: number) => {
+    if (!session?.id) {
+      showPopup('세션이 준비되지 않았습니다.', 'error');
+      return;
+    }
+
+    const fileToRemove = uploadedFiles[indexToRemove];
+    if (!fileToRemove) {
+      showPopup('삭제할 파일을 찾을 수 없습니다.', 'error');
+      return;
+    }
+
+    try {
+      await deleteFile(session.id, fileToRemove.fileId);
+      showPopup(`${fileToRemove.filename} 파일이 제거되었습니다.`, 'info');
+    } catch (error) {
+      console.error('Delete error:', error);
+      showPopup(`파일 삭제에 실패했습니다: ${error}`, 'error');
+    }
   };
 
   const generateProjectStructure = (): string => {
@@ -176,17 +217,21 @@ public class ${name.charAt(0).toUpperCase() + name.slice(1)}Application {
 
   const handleReset = () => {
     setProjectState('setup');
-    setUploadedFiles([]);
+    resetFiles(); // setUploadedFiles([]) 대신 resetFiles() 사용
     setProjectStructure('');
     showPopup('새로운 프로젝트 설정을 시작합니다.', 'info');
   };
 
   const renderContent = () => {
+    if (isSessionLoading) {
+      return <div className="loading">세션을 준비중입니다...</div>;
+    }
+
     switch (projectState) {
       case 'setup':
         return (
             <ProjectSetup
-                uploadedFiles={uploadedFiles}
+                uploadedFiles={uploadedFiles.map(f => ({ name: f.filename, size: f.size } as File))} // 호환성을 위한 변환
                 onFileUpload={handleFileUpload}
                 onRemoveFile={handleRemoveFile}
                 name={name}
@@ -203,6 +248,7 @@ public class ${name.charAt(0).toUpperCase() + name.slice(1)}Application {
                 setArtifact={setArtifact}
                 onGenerate={handleGenerate}
                 isGenerating={false}
+                isUploading={isUploading}
             />
         );
       case 'generating':
@@ -227,7 +273,6 @@ public class ${name.charAt(0).toUpperCase() + name.slice(1)}Application {
             {renderContent()}
           </div>
         </main>
-
         <PopupManager popups={popups} onRemovePopup={removePopup} />
       </>
   );
