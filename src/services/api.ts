@@ -50,11 +50,6 @@ export interface ListFilesResponse {
   totalFiles: number;
 }
 
-export interface ApiError {
-  error: string;
-  method?: string;
-  path?: string;
-}
 
 class ApiClient {
   private client: AxiosInstance;
