@@ -1,4 +1,5 @@
-import React from 'react';
+
+import React, { useState } from 'react';
 
 interface ProjectSetupProps {
   // File upload props
@@ -23,7 +24,35 @@ interface ProjectSetupProps {
   // Generate button props
   onGenerate: () => void;
   isGenerating: boolean;
+  isUploading: boolean;
 }
+
+interface TooltipProps {
+  content: string;
+  children: React.ReactNode;
+}
+
+const Tooltip: React.FC<TooltipProps> = ({ content, children }) => {
+  const [isVisible, setIsVisible] = useState(false);
+
+  return (
+      <div
+          className="tooltip-container"
+          onMouseEnter={() => setIsVisible(true)}
+          onMouseLeave={() => setIsVisible(false)}
+      >
+        {children}
+        {isVisible && (
+            <div className="tooltip">
+              <div
+                  className="tooltip-content"
+                  dangerouslySetInnerHTML={{ __html: content }}
+              />
+            </div>
+        )}
+      </div>
+  );
+};
 
 const ProjectSetup: React.FC<ProjectSetupProps> = ({
                                                      uploadedFiles,
@@ -42,8 +71,63 @@ const ProjectSetup: React.FC<ProjectSetupProps> = ({
                                                      artifact,
                                                      setArtifact,
                                                      onGenerate,
-                                                     isGenerating
+                                                     isGenerating,
+                                                     isUploading
                                                    }) => {
+
+  const tooltipContents = {
+    name: `
+      <div class="tooltip-header">Name</div>
+      <ul class="tooltip-list">
+        <li>프로젝트의 <strong>이름</strong>입니다</li>
+        <li>IDE에서 표시되는 프로젝트명으로 사용됩니다</li>
+        <li>예: "My Spring Boot App", "E-commerce API"</li>
+      </ul>
+    `,
+    springBoot: `
+      <div class="tooltip-header">Spring Boot</div>
+      <ul class="tooltip-list">
+        <li>사용할 <strong>Spring Boot 버전</strong>을 선택하는 필드입니다</li>
+        <li>안정적인 릴리스 버전(GA)이나 스냅샷/마일스톤 버전 중 선택할 수 있습니다</li>
+        <li>예: "3.2.0", "3.1.5"</li>
+      </ul>
+    `,
+    description: `
+      <div class="tooltip-header">Description</div>
+      <ul class="tooltip-list">
+        <li>프로젝트에 대한 <strong>간단한 설명</strong>입니다</li>
+        <li><code>pom.xml</code>(Maven) 또는 <code>build.gradle</code>(Gradle)의 description 필드에 사용됩니다</li>
+        <li>예: "Demo project for Spring Boot"</li>
+      </ul>
+    `,
+    packageName: `
+      <div class="tooltip-header">Package name</div>
+      <ul class="tooltip-list">
+        <li>생성될 Java 패키지의 <strong>루트 패키지명</strong>입니다</li>
+        <li>일반적으로 Group ID와 Artifact ID를 조합하여 자동 생성됩니다</li>
+        <li>예: <code>com.example.myapp</code></li>
+      </ul>
+    `,
+    group: `
+      <div class="tooltip-header">Group</div>
+      <ul class="tooltip-list">
+        <li>Maven/Gradle의 <strong>Group ID</strong>입니다</li>
+        <li>일반적으로 회사나 조직의 도메인을 역순으로 작성합니다</li>
+        <li>패키지 네이밍의 기준이 되며, 프로젝트의 조직적 소속을 나타냅니다</li>
+        <li>예: <code>com.company</code>, <code>org.springframework</code></li>
+      </ul>
+    `,
+    artifact: `
+      <div class="tooltip-header">Artifact</div>
+      <ul class="tooltip-list">
+        <li>Maven/Gradle의 <strong>Artifact ID</strong>입니다</li>
+        <li>프로젝트의 <strong>고유 식별자</strong>로, JAR/WAR 파일명의 기준이 됩니다</li>
+        <li>일반적으로 프로젝트명을 kebab-case나 lowercase로 작성합니다</li>
+        <li>예: <code>my-spring-app</code>, <code>ecommerce-api</code></li>
+      </ul>
+    `
+  };
+
   return (
       <>
         {/* Upload and Generate Section */}
@@ -73,9 +157,9 @@ const ProjectSetup: React.FC<ProjectSetupProps> = ({
           <button
               className="generate-btn"
               onClick={onGenerate}
-              disabled={isGenerating || uploadedFiles.length === 0}
+              disabled={uploadedFiles.length === 0 || isGenerating || isUploading}
           >
-            {isGenerating ? '생성 중...' : 'Generate Project'}
+            {isUploading ? '업로드중...' : isGenerating ? '생성중...' : 'Generate Project'}
           </button>
         </div>
 
@@ -112,11 +196,15 @@ const ProjectSetup: React.FC<ProjectSetupProps> = ({
               {/* First Row: Name / Spring Boot */}
               <div className="metadata-row-pair">
                 <div className="metadata-row">
-                  <label>Name:</label>
+                  <Tooltip content={tooltipContents.name}>
+                    <label>Name:</label>
+                  </Tooltip>
                   <input type="text" value={name} onChange={(e) => setName(e.target.value)}/>
                 </div>
                 <div className="metadata-row">
-                  <label>Spring Boot:</label>
+                  <Tooltip content={tooltipContents.springBoot}>
+                    <label>Spring Boot:</label>
+                  </Tooltip>
                   <select value={springBootVersion} onChange={(e) => setSpringBootVersion(e.target.value)}>
                     <option value="4.0.0 (SNAPSHOT)">4.0.0 (SNAPSHOT)</option>
                     <option value="3.5.5 (SNAPSHOT)">3.5.5 (SNAPSHOT)</option>
@@ -128,11 +216,15 @@ const ProjectSetup: React.FC<ProjectSetupProps> = ({
               {/* Second Row: Description / Package name */}
               <div className="metadata-row-pair">
                 <div className="metadata-row">
-                  <label>Description:</label>
+                  <Tooltip content={tooltipContents.description}>
+                    <label>Description:</label>
+                  </Tooltip>
                   <input type="text" value={description} onChange={(e) => setDescription(e.target.value)}/>
                 </div>
                 <div className="metadata-row">
-                  <label>Package name:</label>
+                  <Tooltip content={tooltipContents.packageName}>
+                    <label>Package name:</label>
+                  </Tooltip>
                   <input type="text" value={packageName} onChange={(e) => setPackageName(e.target.value)}/>
                 </div>
               </div>
@@ -140,11 +232,15 @@ const ProjectSetup: React.FC<ProjectSetupProps> = ({
               {/* Third Row: Group / Artifact */}
               <div className="metadata-row-pair">
                 <div className="metadata-row">
-                  <label>Group:</label>
+                  <Tooltip content={tooltipContents.group}>
+                    <label>Group:</label>
+                  </Tooltip>
                   <input type="text" value={group} onChange={(e) => setGroup(e.target.value)}/>
                 </div>
                 <div className="metadata-row">
-                  <label>Artifact:</label>
+                  <Tooltip content={tooltipContents.artifact}>
+                    <label>Artifact:</label>
+                  </Tooltip>
                   <input type="text" value={artifact} onChange={(e) => setArtifact(e.target.value)}/>
                 </div>
               </div>
