@@ -1,6 +1,7 @@
 import axios from 'axios';
 import type { AxiosInstance, AxiosResponse } from 'axios';
 import { isAxiosError, getErrorMessage } from '../types/error';
+import type { ProjectState } from '../types/session';
 
 // API 응답 타입 정의
 export interface SessionResponse {
@@ -16,6 +17,15 @@ export interface SessionValidationResponse {
   expiresAt: number;
   fileCount: number;
   maxFiles: number;
+  projectState: ProjectState;
+  projectData?: {
+    name: string;
+    springBootVersion: string;
+    description: string;
+    group: string;
+    artifact: string;
+    projectStructure?: string;
+  };
 }
 
 // 파일 업로드 관련 타입들
@@ -48,6 +58,18 @@ export interface ListFilesResponse {
   sessionId: string;
   files: FileInfo[];
   totalFiles: number;
+}
+
+export interface UpdateSessionStateRequest {
+  projectState: ProjectState;
+  projectData?: {
+    name: string;
+    springBootVersion: string;
+    description: string;
+    group: string;
+    artifact: string;
+    projectStructure?: string;
+  };
 }
 
 class ApiClient {
@@ -195,6 +217,22 @@ class ApiClient {
         }
       }
       throw new Error(getErrorMessage(error) || 'Failed to validate session');
+    }
+  }
+
+  // 세션 상태 업데이트
+  async updateSessionState(
+      sessionId: string,
+      request: UpdateSessionStateRequest
+  ): Promise<void> {
+    console.log('[API] Updating session state:', sessionId, request.projectState);
+
+    try {
+      await this.client.patch(`/api/session/${sessionId}/state`, request);
+      console.log('[API] Session state updated successfully');
+    } catch (error: unknown) {
+      console.error('[API] Failed to update session state:', getErrorMessage(error));
+      throw new Error(`Failed to update session state: ${getErrorMessage(error)}`);
     }
   }
 

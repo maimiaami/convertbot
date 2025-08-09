@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { SessionData } from '../types/session';
 import { isValidSessionId } from '../utils/sessionUtils';
-import { useAppState } from './useAppState';
+import { useAppState } from './useAppHooks'; // 수정된 import
 import { apiClient } from '../services/api';
 import { getErrorMessage } from '../types/error';
 
@@ -41,8 +41,21 @@ export const useSession = (sessionId?: string) => {
 
       const expiresAt = new Date(response.expiresAt * 1000); // Unix timestamp를 Date로 변환
 
-      // Context에 세션 설정
-      setSession(response.sessionId, expiresAt, 0, response.maxFiles);
+      // Context에 세션 설정 (초기 프로젝트 상태 포함)
+      setSession(
+          response.sessionId,
+          expiresAt,
+          0,
+          response.maxFiles,
+          'setup', // 초기 상태
+          {
+            name: 'demo',
+            springBootVersion: '4.0.0 (SNAPSHOT)',
+            description: 'Demo project for Spring Boot',
+            group: 'com.example',
+            artifact: 'demo'
+          }
+      );
 
       console.log('[Session] New session created successfully:', response.sessionId);
       return response.sessionId;
@@ -50,7 +63,7 @@ export const useSession = (sessionId?: string) => {
       const errorMessage = `Failed to create new session: ${getErrorMessage(err)}`;
       console.error('[Session]', errorMessage);
       setError(errorMessage);
-      addError(errorMessage, 'session');
+      addError(errorMessage, 'network');
       throw err;
     }
   };
@@ -77,7 +90,9 @@ export const useSession = (sessionId?: string) => {
         valid: response.valid,
         fileCount: response.fileCount,
         maxFiles: response.maxFiles,
-        expiresAt: response.expiresAt
+        expiresAt: response.expiresAt,
+        projectState: response.projectState,
+        projectData: response.projectData
       });
 
       if (!response.valid) {
@@ -90,14 +105,29 @@ export const useSession = (sessionId?: string) => {
 
       const expiresAt = new Date(response.expiresAt * 1000);
 
-      // Context에 세션 설정
-      setSession(response.sessionId, expiresAt, response.fileCount, response.maxFiles);
+      // Context에 세션 설정 (프로젝트 상태 포함)
+      setSession(
+          response.sessionId,
+          expiresAt,
+          response.fileCount,
+          response.maxFiles,
+          response.projectState || 'setup',
+          response.projectData || {
+            name: 'demo',
+            springBootVersion: '4.0.0 (SNAPSHOT)',
+            description: 'Demo project for Spring Boot',
+            group: 'com.example',
+            artifact: 'demo'
+          }
+      );
 
       console.log('[Session] ✅ Session restored successfully:', {
         sessionId: response.sessionId,
         fileCount: response.fileCount,
         maxFiles: response.maxFiles,
-        expiresAt: expiresAt.toISOString()
+        expiresAt: expiresAt.toISOString(),
+        projectState: response.projectState,
+        hasProjectData: !!response.projectData
       });
 
       return true;
@@ -214,7 +244,7 @@ export const useSession = (sessionId?: string) => {
         console.log('[Session] Session expired locally, creating new session');
         clearSession();
         setError('Session expired');
-        addError('Session expired', 'session');
+        addError('Session expired', 'network');
 
         // 새 세션 생성 및 리다이렉트
         createNewSession().then((newSessionId) => {
@@ -237,7 +267,9 @@ export const useSession = (sessionId?: string) => {
     expiresAt: session.expiresAt!,
     isValid: session.isValid,
     fileCount: session.fileCount,
-    maxFiles: session.maxFiles
+    maxFiles: session.maxFiles,
+    projectState: session.projectState || 'setup',
+    projectData: session.projectData
   } : null;
 
   return {
