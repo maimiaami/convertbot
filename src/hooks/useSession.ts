@@ -1,70 +1,94 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { SessionData } from '../types/session';
-import { generateSessionId, isValidSessionId, getSessionExpiryTime } from '../utils/sessionUtils';
+import { isValidSessionId } from '../utils/sessionUtils';
+import { useAppState } from './useAppState';
+import { apiClient } from '../services/api';
 
 export const useSession = (sessionId?: string) => {
-  const [session, setSession] = useState<SessionData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  // 새 세션 생성
+  const { state, setSession, clearSession, addError } = useAppState();
+  const session = state.session;
+
+  // 새 세션 생성 (API 연동)
   const createNewSession = async (): Promise<string> => {
     try {
-      const newSessionId = generateSessionId();
+      console.log('[Session] Creating new session via API...');
+      const response = await apiClient.createSession();
 
-      // TODO: 실제로는 API 호출
-      // const response = await apiClient.post('/api/session', { sessionId: newSessionId });
+      const expiresAt = new Date(response.expiresAt * 1000); // Unix timestamp를 Date로 변환
 
-      // 임시로 로컬 상태로 처리
-      const newSession: SessionData = {
-        id: newSessionId,
-        createdAt: new Date(),
-        expiresAt: getSessionExpiryTime(),
+      // Context에 세션 설정
+      setSession(response.sessionId, expiresAt, 0, response.maxFiles);
+
+      // 로컬 스토리지에도 저장 (백업용)
+      const sessionData: SessionData = {
+        id: response.sessionId,
+        createdAt: new Date(response.createdAt * 1000),
+        expiresAt,
         isValid: true,
         fileCount: 0,
-        maxFiles: 20
+        maxFiles: response.maxFiles
       };
+      localStorage.setItem(`session_${response.sessionId}`, JSON.stringify(sessionData));
 
-      setSession(newSession);
-      return newSessionId;
-    } catch (err) {
-      setError('Failed to create new session');
+      console.log('[Session] New session created:', response.sessionId);
+      return response.sessionId;
+    } catch (err: any) {
+      const errorMessage = `Failed to create new session: ${err.message}`;
+      console.error('[Session]', errorMessage);
+      setError(errorMessage);
+      addError(errorMessage, 'session');
       throw err;
     }
   };
 
-  // 기존 세션 검증
+  // 기존 세션 검증 (API 연동)
   const validateSession = async (sessionId: string): Promise<boolean> => {
     try {
       if (!isValidSessionId(sessionId)) {
+        console.log('[Session] Invalid session ID format:', sessionId);
         return false;
       }
 
-      // TODO: 실제로는 API 호출
-      // const response = await apiClient.get(`/api/session/${sessionId}`);
+      console.log('[Session] Validating session via API:', sessionId);
+      const response = await apiClient.validateSession(sessionId);
 
-      // 임시로 로컬 스토리지에서 확인
-      const savedSession = localStorage.getItem(`session_${sessionId}`);
-      if (!savedSession) {
+      if (!response.valid) {
+        console.log('[Session] Session is not valid');
         return false;
       }
 
-      const sessionData: SessionData = JSON.parse(savedSession);
-      const now = new Date();
+      const expiresAt = new Date(response.expiresAt * 1000);
 
-      if (now > new Date(sessionData.expiresAt)) {
-        // 세션 만료
-        localStorage.removeItem(`session_${sessionId}`);
-        return false;
-      }
+      // Context에 세션 설정
+      setSession(response.sessionId, expiresAt, response.fileCount, response.maxFiles);
 
-      setSession(sessionData);
+      // 로컬 스토리지에도 업데이트
+      const sessionData: SessionData = {
+        id: response.sessionId,
+        createdAt: new Date(), // API에서 createdAt이 없으면 현재 시간
+        expiresAt,
+        isValid: response.valid,
+        fileCount: response.fileCount,
+        maxFiles: response.maxFiles
+      };
+      localStorage.setItem(`session_${sessionId}`, JSON.stringify(sessionData));
+
+      console.log('[Session] Session validated successfully');
       return true;
-    } catch (err) {
-      console.error('Error:', err);
-      setError('Failed to validate session');
+    } catch (err: any) {
+      console.error('[Session] Session validation failed:', err.message);
+
+      if (err.message.includes('expired')) {
+        console.log('[Session] Session expired, will create new session');
+        clearSession();
+        localStorage.removeItem(`session_${sessionId}`);
+      }
+
       return false;
     }
   };
@@ -77,29 +101,33 @@ export const useSession = (sessionId?: string) => {
 
       try {
         if (!sessionId) {
-          // sessionId가 없으면 새 세션 생성 후 리디렉션
+          console.log('[Session] No sessionId provided, creating new session');
           const newSessionId = await createNewSession();
           navigate(`/CSV2Spring/${newSessionId}`, { replace: true });
           return;
         }
 
-        // sessionId가 있으면 검증
+        console.log('[Session] Validating existing session:', sessionId);
         const isValid = await validateSession(sessionId);
 
         if (!isValid) {
-          // 유효하지 않으면 새 세션 생성 후 리디렉션
+          console.log('[Session] Session invalid, creating new session');
           const newSessionId = await createNewSession();
           navigate(`/CSV2Spring/${newSessionId}`, { replace: true });
           return;
         }
 
-        // 유효한 세션이면 로컬 스토리지에 저장 (임시)
-        if (session) {
-          localStorage.setItem(`session_${sessionId}`, JSON.stringify(session));
-        }
-
+        console.log('[Session] Session initialization completed');
       } catch (err) {
         console.error('Session initialization error:', err);
+        // 에러 발생 시에도 새 세션 생성 시도
+        try {
+          const newSessionId = await createNewSession();
+          navigate(`/CSV2Spring/${newSessionId}`, { replace: true });
+        } catch (createErr) {
+          console.error('Failed to create fallback session:', createErr);
+          setError('Unable to create session. Please check your connection.');
+        }
       } finally {
         setIsLoading(false);
       }
@@ -108,26 +136,43 @@ export const useSession = (sessionId?: string) => {
     initializeSession();
   }, [sessionId, navigate]);
 
-  // 세션 만료 체크 (5초마다)
+  // 세션 만료 체크 (기존 로직 유지)
   useEffect(() => {
-    if (!session) return;
+    if (!session.id || !session.expiresAt) return;
 
     const checkExpiry = () => {
       const now = new Date();
-      if (now > new Date(session.expiresAt)) {
-        setSession(null);
+      if (now > new Date(session.expiresAt!)) {
+        console.log('[Session] Session expired locally, creating new session');
+        clearSession();
         setError('Session expired');
-        const newSessionId = generateSessionId();
-        navigate(`/CSV2Spring/${newSessionId}`, { replace: true });
+        addError('Session expired', 'session');
+
+        // 새 세션 생성 및 리다이렉트
+        createNewSession().then((newSessionId) => {
+          navigate(`/CSV2Spring/${newSessionId}`, { replace: true });
+        }).catch((err) => {
+          console.error('Failed to create new session after expiry:', err);
+        });
       }
     };
 
     const interval = setInterval(checkExpiry, 5000);
     return () => clearInterval(interval);
-  }, [session, navigate]);
+  }, [session.id, session.expiresAt, navigate, clearSession, addError]);
+
+  // SessionData 형태로 반환 (기존 코드 호환성)
+  const sessionData: SessionData | null = session.id ? {
+    id: session.id,
+    createdAt: new Date(), // 임시값
+    expiresAt: session.expiresAt!,
+    isValid: session.isValid,
+    fileCount: session.fileCount,
+    maxFiles: session.maxFiles
+  } : null;
 
   return {
-    session,
+    session: sessionData,
     isLoading,
     error,
     createNewSession,

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom';
-import { v4 as uuidv4 } from 'uuid';
+import { AppProvider } from './contexts/AppContext';
+import { generateSessionId } from './utils/sessionUtils';
 import SessionPage from './pages/SessionPage';
 import './App.css';
 
@@ -9,7 +10,7 @@ const RedirectToNewSession: React.FC = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const newSessionId = uuidv4();
+    const newSessionId = generateSessionId();
     navigate(`/CSV2Spring/${newSessionId}`, { replace: true });
   }, [navigate]);
 
@@ -24,7 +25,7 @@ const RedirectToNewSession: React.FC = () => {
         backgroundColor: '#FFFDF8'
       }}>
         <div style={{ fontSize: '1.2rem', color: '#8b7355' }}>
-          Creating new session............
+          Creating new session...
         </div>
         <div style={{
           width: '50px',
@@ -38,21 +39,26 @@ const RedirectToNewSession: React.FC = () => {
   );
 };
 
-const App: React.FC = () => {
+function App() {
   return (
-      <Router>
-        <Routes>
-          {/* 루트 경로 - 새 세션으로 리디렉션 */}
-          <Route path="/" element={<RedirectToNewSession />} />
+      <AppProvider>
+        <Router>
+          <Routes>
+            {/* 루트 경로 - 새 세션으로 리디렉션 */}
+            <Route path="/" element={<RedirectToNewSession />} />
 
-          {/* 세션 페이지 - 유일한 실제 페이지 */}
-          <Route path="/CSV2Spring/:sessionId" element={<SessionPage />} />
+            {/* CSV2Spring 경로 - 새 세션으로 리디렉션 */}
+            <Route path="/CSV2Spring" element={<RedirectToNewSession />} />
 
-          {/* 모든 잘못된 경로 - 새 세션으로 리디렉션 */}
-          <Route path="*" element={<RedirectToNewSession />} />
-        </Routes>
-      </Router>
+            {/* 세션 페이지 - 유일한 실제 페이지 */}
+            <Route path="/CSV2Spring/:sessionId" element={<SessionPage />} />
+
+            {/* 모든 잘못된 경로 - 새 세션으로 리디렉션 */}
+            <Route path="*" element={<RedirectToNewSession />} />
+          </Routes>
+        </Router>
+      </AppProvider>
   );
-};
+}
 
 export default App;
