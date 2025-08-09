@@ -11,9 +11,27 @@ export const useSession = (sessionId?: string) => {
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
   const initializationRef = useRef(false); // 중복 초기화 방지
+  const currentSessionIdRef = useRef<string | undefined>(sessionId); // 현재 세션 ID 추적
 
   const { state, setSession, clearSession, addError } = useAppState();
   const session = state.session;
+
+  // sessionId 변경 감지
+  useEffect(() => {
+    if (currentSessionIdRef.current !== sessionId) {
+      console.log('[Session] SessionId changed:', currentSessionIdRef.current, '->', sessionId);
+      currentSessionIdRef.current = sessionId;
+
+      // 현재 세션과 URL 세션이 같으면 초기화 건너뛰기
+      if (session.id && session.id === sessionId && session.isValid) {
+        console.log('[Session] URL sessionId matches current valid session, skipping initialization');
+        setIsLoading(false);
+        return;
+      }
+
+      initializationRef.current = false; // 새 세션 ID면 초기화 플래그 리셋
+    }
+  }, [sessionId, session.id, session.isValid]);
 
   // 새 세션 생성 (API 연동)
   const createNewSession = async (): Promise<string> => {
@@ -26,18 +44,7 @@ export const useSession = (sessionId?: string) => {
       // Context에 세션 설정
       setSession(response.sessionId, expiresAt, 0, response.maxFiles);
 
-      // 로컬 스토리지에도 저장 (백업용)
-      const sessionData: SessionData = {
-        id: response.sessionId,
-        createdAt: new Date(response.createdAt * 1000),
-        expiresAt,
-        isValid: true,
-        fileCount: 0,
-        maxFiles: response.maxFiles
-      };
-      localStorage.setItem(`session_${response.sessionId}`, JSON.stringify(sessionData));
-
-      console.log('[Session] New session created:', response.sessionId);
+      console.log('[Session] New session created successfully:', response.sessionId);
       return response.sessionId;
     } catch (err: unknown) {
       const errorMessage = `Failed to create new session: ${getErrorMessage(err)}`;
@@ -48,100 +55,147 @@ export const useSession = (sessionId?: string) => {
     }
   };
 
-  // 기존 세션 검증 (API 연동)
-  const validateSession = async (sessionId: string): Promise<boolean> => {
+  // 기존 세션 검증 및 복원 (API 연동)
+  const validateAndRestoreSession = async (sessionId: string): Promise<boolean> => {
     try {
+      console.log('[Session] === Starting session validation ===');
+      console.log('[Session] Target sessionId:', sessionId);
+      console.log('[Session] SessionId format check...');
+
       if (!isValidSessionId(sessionId)) {
-        console.log('[Session] Invalid session ID format:', sessionId);
+        console.log('[Session] ❌ Invalid session ID format:', sessionId);
         return false;
       }
 
-      console.log('[Session] Validating session via API:', sessionId);
+      console.log('[Session] ✅ SessionId format is valid');
+      console.log('[Session] Sending API validation request...');
+
       const response = await apiClient.validateSession(sessionId);
 
+      console.log('[Session] API validation response:', {
+        sessionId: response.sessionId,
+        valid: response.valid,
+        fileCount: response.fileCount,
+        maxFiles: response.maxFiles,
+        expiresAt: response.expiresAt
+      });
+
       if (!response.valid) {
-        console.log('[Session] Session is not valid');
+        console.log('[Session] ❌ Session is not valid according to API');
         return false;
       }
+
+      console.log('[Session] ✅ Session is valid according to API');
+      console.log('[Session] Restoring session state...');
 
       const expiresAt = new Date(response.expiresAt * 1000);
 
       // Context에 세션 설정
       setSession(response.sessionId, expiresAt, response.fileCount, response.maxFiles);
 
-      // 로컬 스토리지에도 업데이트
-      const sessionData: SessionData = {
-        id: response.sessionId,
-        createdAt: new Date(), // API에서 createdAt이 없으면 현재 시간
-        expiresAt,
-        isValid: response.valid,
+      console.log('[Session] ✅ Session restored successfully:', {
+        sessionId: response.sessionId,
         fileCount: response.fileCount,
-        maxFiles: response.maxFiles
-      };
-      localStorage.setItem(`session_${sessionId}`, JSON.stringify(sessionData));
+        maxFiles: response.maxFiles,
+        expiresAt: expiresAt.toISOString()
+      });
 
-      console.log('[Session] Session validated successfully');
       return true;
     } catch (err: unknown) {
       const errorMessage = getErrorMessage(err);
-      console.error('[Session] Session validation failed:', errorMessage);
+      console.log('[Session] === Session validation failed ===');
+      console.error('[Session] Error details:', errorMessage);
 
       if (errorMessage.includes('expired')) {
-        console.log('[Session] Session expired, will create new session');
+        console.log('[Session] Reason: Session expired');
         clearSession();
-        localStorage.removeItem(`session_${sessionId}`);
+      } else if (errorMessage.includes('not found')) {
+        console.log('[Session] Reason: Session not found');
+      } else {
+        console.log('[Session] Reason: Other error -', errorMessage);
       }
 
       return false;
     }
   };
 
-  // 세션 초기화 (한 번만 실행되도록 개선)
+  // 세션 초기화 (URL 기반 세션 복원 포함)
   useEffect(() => {
-    if (initializationRef.current) return; // 이미 초기화 중이면 중단
+    if (initializationRef.current) {
+      console.log('[Session] Initialization already in progress, skipping...');
+      return;
+    }
+
+    // 현재 세션과 URL 세션이 같으면 초기화 건너뛰기
+    if (session.id && session.id === sessionId && session.isValid) {
+      console.log('[Session] Current session matches URL sessionId and is valid, skipping initialization');
+      setIsLoading(false);
+      return;
+    }
+
     initializationRef.current = true;
 
     const initializeSession = async () => {
+      console.log('[Session] ============ SESSION INITIALIZATION START ============');
+      console.log('[Session] URL sessionId:', sessionId);
+      console.log('[Session] Current app session:', session.id || 'None');
+
       setIsLoading(true);
       setError(null);
 
       try {
-        if (!sessionId) {
-          console.log('[Session] No sessionId provided, creating new session');
-          const newSessionId = await createNewSession();
-          navigate(`/CSV2Spring/${newSessionId}`, { replace: true });
+        // URL에 세션 ID가 있는 경우
+        if (sessionId) {
+          console.log('[Session] URL contains sessionId, attempting restoration...');
+
+          const isValid = await validateAndRestoreSession(sessionId);
+
+          if (isValid) {
+            console.log('[Session] ✅ Successfully restored session from URL');
+            return;
+          } else {
+            console.log('[Session] ❌ Failed to restore session, creating new one');
+            const newSessionId = await createNewSession();
+            console.log('[Session] Redirecting to new session:', newSessionId);
+            navigate(`/CSV2Spring/${newSessionId}`, { replace: true });
+            return;
+          }
+        }
+
+        // URL에 세션 ID가 없는 경우 - 기존 세션이 있으면 유지
+        if (session.id && session.isValid) {
+          console.log('[Session] No URL sessionId but current session is valid, redirecting to current session');
+          navigate(`/CSV2Spring/${session.id}`, { replace: true });
           return;
         }
 
-        console.log('[Session] Validating existing session:', sessionId);
-        const isValid = await validateSession(sessionId);
+        // 세션이 없으면 새로 생성
+        console.log('[Session] No sessionId in URL and no valid session, creating new session...');
+        const newSessionId = await createNewSession();
+        console.log('[Session] Redirecting to new session:', newSessionId);
+        navigate(`/CSV2Spring/${newSessionId}`, { replace: true });
 
-        if (!isValid) {
-          console.log('[Session] Session invalid, creating new session');
-          const newSessionId = await createNewSession();
-          navigate(`/CSV2Spring/${newSessionId}`, { replace: true });
-          return;
-        }
-
-        console.log('[Session] Session initialization completed');
       } catch (err: unknown) {
         const errorMessage = getErrorMessage(err);
-        console.error('Session initialization error:', errorMessage);
+        console.error('[Session] ❌ Session initialization error:', errorMessage);
+
         // 에러 발생 시에도 새 세션 생성 시도
         try {
+          console.log('[Session] Attempting fallback session creation...');
           const newSessionId = await createNewSession();
           navigate(`/CSV2Spring/${newSessionId}`, { replace: true });
         } catch (createErr: unknown) {
-          console.error('Failed to create fallback session:', getErrorMessage(createErr));
+          console.error('[Session] ❌ Fallback session creation failed:', getErrorMessage(createErr));
           setError('Unable to create session. Please check your connection.');
         }
       } finally {
+        console.log('[Session] ============ SESSION INITIALIZATION END ============');
         setIsLoading(false);
       }
     };
 
     initializeSession();
-  }, [sessionId, navigate]); // sessionId가 변경될 때만 실행
+  }, [sessionId, navigate]);
 
   // 세션 만료 체크 (간격을 30초로 증가)
   useEffect(() => {
@@ -171,7 +225,7 @@ export const useSession = (sessionId?: string) => {
       }
     };
 
-    // 30초마다 체크 (기존 5초에서 증가)
+    // 30초마다 체크
     const interval = setInterval(checkExpiry, 30000);
     return () => clearInterval(interval);
   }, [session.id, session.expiresAt, navigate, clearSession, addError]);
@@ -191,6 +245,6 @@ export const useSession = (sessionId?: string) => {
     isLoading,
     error,
     createNewSession,
-    validateSession
+    validateSession: validateAndRestoreSession
   };
 };

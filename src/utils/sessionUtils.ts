@@ -1,16 +1,34 @@
-import { v4 as uuidv4 } from 'uuid';
-
 export const generateSessionId = (): string => {
-  return `sess_${uuidv4().replace(/-/g, '')}`;
+  return `sess_${crypto.randomUUID().replace(/-/g, '')}`;
 };
 
 export const isValidSessionId = (sessionId: string): boolean => {
-  // 세션 ID 형식 검증: sess_ + 32자리 hex
-  const sessionIdRegex = /^sess_[a-f0-9]{32}$/;
-  return sessionIdRegex.test(sessionId);
+  if (!sessionId) {
+    console.log('[SessionUtils] SessionId is empty or null');
+    return false;
+  }
+
+  // sess_ 접두사로 시작하고 32자의 hex 문자가 따라오는 형식
+  const pattern = /^sess_[a-f0-9]{32}$/;
+  const isValid = pattern.test(sessionId);
+
+  console.log('[SessionUtils] SessionId validation:', {
+    sessionId,
+    pattern: pattern.toString(),
+    isValid
+  });
+
+  return isValid;
 };
 
-export const getSessionExpiryTime = (): Date => {
-  const now = new Date();
-  return new Date(now.getTime() + 20 * 60 * 1000); // 20분 후
+export const getSessionIdFromUrl = (pathname: string): string | null => {
+  const match = pathname.match(/\/CSV2Spring\/(.+)$/);
+  const result = match ? match[1] : null;
+
+  console.log('[SessionUtils] Extracting sessionId from URL:', {
+    pathname,
+    extracted: result
+  });
+
+  return result;
 };

@@ -50,10 +50,11 @@ export interface ListFilesResponse {
   totalFiles: number;
 }
 
-
 class ApiClient {
   private client: AxiosInstance;
   private baseURL: string;
+  private sessionCreationPromise: Promise<SessionResponse> | null = null; // 세션 생성 중복 방지용
+  private sessionValidationPromises: Map<string, Promise<SessionValidationResponse>> = new Map(); // 세션 검증 중복 방지용
 
   constructor() {
     // 환경 변수에서 API URL과 타임아웃 가져오기
@@ -77,7 +78,7 @@ class ApiClient {
           console.log(`[API] ${config.method?.toUpperCase()} ${config.url}`);
           return config;
         },
-        (error) => {
+        (error: unknown) => {
           console.error('[API] Request error:', error);
           return Promise.reject(error);
         }
@@ -89,14 +90,17 @@ class ApiClient {
           console.log(`[API] Response ${response.status}:`, response.data);
           return response;
         },
-        (error) => {
-          console.error('[API] Response error:', error.response?.data || error.message);
+        (error: unknown) => {
+          const errorMessage = getErrorMessage(error);
+          console.error('[API] Response error:', errorMessage);
 
           // 특정 에러 처리
-          if (error.response?.status === 410) {
-            console.log('[API] Session expired');
-          } else if (error.response?.status === 404) {
-            console.log('[API] Session not found');
+          if (isAxiosError(error)) {
+            if (error.response?.status === 410) {
+              console.log('[API] Session expired');
+            } else if (error.response?.status === 404) {
+              console.log('[API] Session not found');
+            }
           }
 
           return Promise.reject(error);
@@ -104,8 +108,28 @@ class ApiClient {
     );
   }
 
-  // 새 세션 생성 (재시도 로직 추가)
+  // 새 세션 생성 (중복 호출 방지)
   async createSession(): Promise<SessionResponse> {
+    // 이미 세션 생성 중이면 기존 Promise 반환
+    if (this.sessionCreationPromise) {
+      console.log('[API] Session creation already in progress, returning existing promise');
+      return this.sessionCreationPromise;
+    }
+
+    // 새로운 세션 생성 Promise 생성
+    this.sessionCreationPromise = this.performSessionCreation();
+
+    try {
+      const result = await this.sessionCreationPromise;
+      return result;
+    } finally {
+      // 완료 후 Promise 초기화 (성공/실패 관계없이)
+      this.sessionCreationPromise = null;
+    }
+  }
+
+  // 실제 세션 생성 로직 (재시도 포함)
+  private async performSessionCreation(): Promise<SessionResponse> {
     const maxRetries = 3;
     let lastError: unknown;
 
@@ -132,12 +156,37 @@ class ApiClient {
     throw new Error(getErrorMessage(lastError) || 'Failed to create session after multiple attempts');
   }
 
-  // 세션 유효성 검증
+  // 세션 유효성 검증 (중복 호출 방지)
   async validateSession(sessionId: string): Promise<SessionValidationResponse> {
+    // 이미 같은 세션에 대해 검증 중이면 기존 Promise 반환
+    if (this.sessionValidationPromises.has(sessionId)) {
+      console.log('[API] Session validation already in progress for:', sessionId, 'returning existing promise');
+      return this.sessionValidationPromises.get(sessionId)!;
+    }
+
+    // 새로운 세션 검증 Promise 생성
+    const validationPromise = this.performSessionValidation(sessionId);
+    this.sessionValidationPromises.set(sessionId, validationPromise);
+
     try {
+      const result = await validationPromise;
+      return result;
+    } finally {
+      // 완료 후 Promise 제거 (성공/실패 관계없이)
+      this.sessionValidationPromises.delete(sessionId);
+    }
+  }
+
+  // 실제 세션 검증 로직
+  private async performSessionValidation(sessionId: string): Promise<SessionValidationResponse> {
+    try {
+      console.log('[API] Validating session:', sessionId);
       const response = await this.client.get<SessionValidationResponse>(`/api/session/${sessionId}`);
+      console.log('[API] Session validation successful:', sessionId);
       return response.data;
     } catch (error: unknown) {
+      console.error('[API] Session validation failed:', sessionId, getErrorMessage(error));
+
       if (isAxiosError(error)) {
         if (error.response?.status === 410) {
           throw new Error('Session expired');

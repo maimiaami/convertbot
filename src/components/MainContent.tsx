@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useSession } from '../hooks/useSession';
 import { useFileUpload } from '../hooks/useFileUpload';
@@ -34,17 +33,22 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
 
   // 세션과 파일 업로드 훅 사용
   const { session, isLoading: isSessionLoading } = useSession(sessionId);
-  const { uploadedFiles, isUploading, uploadFile, deleteFile, loadFiles, resetFiles } = useFileUpload();
+  const { uploadedFiles, isUploading, isLoadingFiles, uploadFile, deleteFile, loadFiles, resetFiles } = useFileUpload();
 
-  // 세션이 준비되면 파일 목록 로드
+  // 세션이 변경되거나 준비되면 파일 목록 로드
   useEffect(() => {
     if (session?.id) {
+      console.log('[MainContent] Session ready, loading files for session:', session.id);
       loadFiles(session.id).catch(err => {
-        console.error('Failed to load files:', err);
-        showPopup('파일 목록을 불러오는데 실패했습니다.', 'error');
+        console.error('[MainContent] Failed to load files:', err);
+        // 파일 로드 실패는 사용자에게 표시하지 않음 (세션 복원 시 파일이 없을 수도 있음)
       });
+    } else {
+      // 세션이 없으면 파일 목록 초기화
+      console.log('[MainContent] No session, resetting files');
+      resetFiles();
     }
-  }, [session?.id]);
+  }, [session?.id, loadFiles, resetFiles]);
 
   const showPopup = (message: string, type: 'error' | 'warning' | 'info' = 'error') => {
     const newPopup: PopupData = {
@@ -217,14 +221,20 @@ public class ${name.charAt(0).toUpperCase() + name.slice(1)}Application {
 
   const handleReset = () => {
     setProjectState('setup');
-    resetFiles(); // setUploadedFiles([]) 대신 resetFiles() 사용
+    resetFiles();
     setProjectStructure('');
     showPopup('새로운 프로젝트 설정을 시작합니다.', 'info');
   };
 
   const renderContent = () => {
+    // 세션 로딩 중
     if (isSessionLoading) {
       return <div className="loading">세션을 준비중입니다...</div>;
+    }
+
+    // 세션은 준비되었지만 파일 로딩 중 (단, 이미 파일이 있으면 표시하지 않음)
+    if (isLoadingFiles && uploadedFiles.length === 0) {
+      return <div className="loading">파일을 불러오는 중입니다...</div>;
     }
 
     switch (projectState) {
