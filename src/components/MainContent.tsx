@@ -3,19 +3,13 @@ import { useSession } from '../hooks/useSession';
 import { useFileUpload } from '../hooks/useFileUpload';
 import { apiClient } from '../services/api';
 import { getErrorMessage } from '../types/error';
-import PopupManager from './PopupManager';
+import { usePopup } from './PopupContext'; // 추가
 import ProjectSetup from './ProjectSetup';
 import GeneratingState from './GeneratingState';
 import ProjectResult from './ProjectResult';
+import ProjectError from './ProjectError';
 import type { ProjectState } from '../types/session';
 import './MainContent.css';
-
-interface PopupData {
-  id: string;
-  message: string;
-  type: 'error' | 'warning' | 'info';
-  timestamp: number;
-}
 
 interface MainContentProps {
   sessionId?: string;
@@ -30,7 +24,7 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
   const [artifact, setArtifact] = useState('demo');
   const [projectStructure, setProjectStructure] = useState<string>('');
   const [downloadUrl, setDownloadUrl] = useState<string>('');
-  const [popups, setPopups] = useState<PopupData[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string>(''); // 🆕 에러 메시지 상태 추가
   const [isStateLoaded, setIsStateLoaded] = useState(false);
 
   // 기존 훅들
@@ -80,7 +74,28 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
     }
   };
 
-  // 세션 상태 복원 로직 (downloadUrl은 세션 타입에서 제거하고 다른 방식으로 처리)
+  // 🆕 새 프로젝트 시작 함수 추가
+  const handleNewProject = () => {
+    // 상태 초기화
+    setProjectState('setup');
+    setProjectStructure('');
+    setDownloadUrl('');
+    setErrorMessage('');
+    
+    // 파일 초기화
+    resetFiles();
+    
+    // 폼 데이터 초기화
+    setName('demo');
+    setSpringBootVersion('4.0.0 (SNAPSHOT)');
+    setDescription('Demo project for Spring Boot');
+    setGroup('com.example');
+    setArtifact('demo');
+    
+    showPopup('새 프로젝트를 시작합니다.', 'info');
+  };
+
+  // 🔄 세션 복원 로직도 수정 - failed 상태 처리 추가
   useEffect(() => {
     if (session?.id && !isStateLoaded) {
       console.log('[MainContent] Session ready, loading session state and files:', session.id);
@@ -100,10 +115,16 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
           }
         }
 
-        // completed 상태면 별도로 다운로드 URL 확인
+        // 🔄 복원 시 각 상태별 처리
         if (session.projectState === 'completed') {
+          // completed 상태면 downloadUrl 확인 필요
           // 필요시 별도 API로 다운로드 URL 조회 가능
-          // setDownloadUrl(someDownloadUrl);
+        } else if (session.projectState === 'failed') {
+          // 🆕 failed 상태 복원 시 기본 에러 메시지 설정
+          setErrorMessage('이전에 프로젝트 생성이 실패했습니다.');
+        } else if (session.projectState === 'generating') {
+          // generating 상태면 폴링이 자동으로 시작됨
+          console.log('[MainContent] Restored generating state, polling will start');
         }
       }
 
@@ -118,7 +139,81 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
     }
   }, [session?.id, session?.projectState, session?.projectData, isStateLoaded, loadFiles, resetFiles]);
 
-  // 프로젝트 생성 상태 폴링
+  // handleGenerate 함수 수정 - 서버 상태 업데이트를 먼저 하고 UI 변경
+  const handleGenerate = async () => {
+    console.log('[MainContent] Generate button clicked, running validation...');
+
+    const validationErrors = validateProjectSettings();
+    if (validationErrors.length > 0) {
+      console.log('[MainContent] Validation failed:', validationErrors);
+      showPopup(validationErrors[0], 'warning');
+      return;
+    }
+
+    if (!session?.id) {
+      showPopup('세션이 준비되지 않았습니다. 잠시 후 다시 시도해주세요.', 'error');
+      return;
+    }
+
+    try {
+      console.log('[MainContent] Starting project generation...');
+      
+      // 에러 메시지 초기화
+      setErrorMessage('');
+      
+      // 🔄 1. 먼저 서버 상태를 generating으로 업데이트
+      await updateSessionState('generating', {
+        name,
+        springBootVersion,
+        description,
+        group,
+        artifact
+      });
+      
+      // 🔄 2. 서버 업데이트 후 UI 상태 변경
+      setProjectState('generating');
+      
+      // 🔄 3. 잠시 대기 후 실제 Bedrock 호출 (서버 상태 업데이트 완료 보장)
+      await new Promise(resolve => setTimeout(resolve, 1000)); // 1초 대기
+      
+      // 4. 실제 Bedrock 호출
+      const response = await apiClient.generateProject(session.id);
+      console.log('[MainContent] Project generation request sent:', response);
+
+      if (response.status === 'generating') {
+        showPopup('프로젝트 생성이 시작되었습니다. 잠시만 기다려주세요.', 'info');
+        // 폴링이 자동으로 시작됨
+      } else if (response.status === 'completed' && response.downloadUrl) {
+        // 즉시 완료된 경우
+        setProjectState('completed');
+        setDownloadUrl(response.downloadUrl);
+        setProjectStructure(generateProjectStructure());
+        showPopup('프로젝트 생성이 완료되었습니다!', 'info');
+      } else if (response.status === 'failed') {
+        // 즉시 실패 응답이 온 경우
+        const errorMsg = response.message || "프로젝트 생성 요청이 즉시 실패했습니다.";
+        setErrorMessage(errorMsg);
+        setProjectState('failed');
+        showPopup('프로젝트 생성에 실패했습니다.', 'error');
+      } else {
+        // 알 수 없는 상태
+        const errorMsg = "프로젝트 생성 요청이 예상치 못한 상태로 응답했습니다.";
+        setErrorMessage(errorMsg);
+        setProjectState('failed');
+        showPopup('프로젝트 생성에 실패했습니다.', 'error');
+      }
+
+    } catch (error: unknown) {
+      console.error('[MainContent] Project generation failed:', error);
+      // 네트워크 오류나 기타 예외 발생 시
+      const errorMsg = `프로젝트 생성 요청 중 오류가 발생했습니다: ${getErrorMessage(error)}`;
+      setErrorMessage(errorMsg);
+      setProjectState('failed');
+      showPopup(`프로젝트 생성에 실패했습니다: ${getErrorMessage(error)}`, 'error');
+    }
+  };
+
+  // 🔄 폴링 로직 수정 - 첫 번째 폴링에 지연 추가
   useEffect(() => {
     if (!session?.id || projectState !== 'generating') return;
 
@@ -130,42 +225,63 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
         if (sessionData.projectState !== 'generating') {
           console.log('[MainContent] Project generation completed:', sessionData.projectState);
           
-          setProjectState(sessionData.projectState);
-          
           if (sessionData.projectState === 'completed' && sessionData.downloadUrl) {
+            setProjectState('completed');
             setDownloadUrl(sessionData.downloadUrl);
             setProjectStructure(generateProjectStructure());
             showPopup('프로젝트 생성이 완료되었습니다!', 'info');
-          } else if (sessionData.projectState === 'setup') { // 'failed' 대신 'setup' 사용
-            showPopup('프로젝트 생성에 실패했습니다. 다시 시도해주세요.', 'error');
-          }
+        } else if (sessionData.projectState === 'failed') {
+          // 서버에서 failed 상태를 받은 경우
+          const errorMsg = "서버에서 프로젝트 생성 실패를 보고했습니다. CSV 파일 형식이나 프로젝트 설정을 확인해주세요.";
+          setErrorMessage(errorMsg);
+          setProjectState('failed');
+          showPopup('프로젝트 생성에 실패했습니다.', 'error');
+        } else if (sessionData.projectState === 'setup') {
+          // setup으로 되돌아간 경우 (실패 처리)
+          const errorMsg = "프로젝트 생성이 취소되었습니다. 다시 시도해주세요.";
+          setErrorMessage(errorMsg);
+          setProjectState('failed');
+          showPopup('프로젝트 생성이 취소되었습니다.', 'error');
+        } else {
+          // 예상치 못한 상태
+          const errorMsg = `예상치 못한 프로젝트 상태입니다: ${sessionData.projectState}`;
+          setErrorMessage(errorMsg);
+          setProjectState('failed');
+          showPopup('프로젝트 상태 오류가 발생했습니다.', 'error');
         }
-      } catch (error) {
-        console.error('[MainContent] Failed to poll project status:', getErrorMessage(error));
       }
-    };
+    } catch (error) {
+      console.error('[MainContent] Failed to poll project status:', getErrorMessage(error));
+      // 폴링 에러 시에도 실패 상태로 처리
+      setErrorMessage(`프로젝트 상태 확인 중 오류가 발생했습니다: ${getErrorMessage(error)}`);
+      setProjectState('failed');
+      showPopup('프로젝트 상태 확인 중 오류가 발생했습니다.', 'error');
+    }
+  };
 
-    // 즉시 실행 후 5초마다 폴링
+  // 🔄 첫 번째 폴링을 3초 후에 시작 (서버 상태 안정화 대기)
+  const firstPollTimeout = setTimeout(() => {
     pollProjectStatus();
+    // 이후 5초마다 폴링
     const pollInterval = setInterval(pollProjectStatus, 5000);
-
+    
+    // cleanup에서 interval도 정리하도록 설정
     return () => {
       clearInterval(pollInterval);
     };
-  }, [session?.id, projectState]);
+  }, 3000);
 
-  const showPopup = (message: string, type: 'error' | 'warning' | 'info' = 'error') => {
-    const newPopup: PopupData = {
-      id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      message,
-      type,
-      timestamp: Date.now()
-    };
-    setPopups(prev => [newPopup, ...prev]);
+  return () => {
+    clearTimeout(firstPollTimeout);
   };
+}, [session?.id, projectState]);
 
-  const removePopup = (id: string) => {
-    setPopups(prev => prev.filter(popup => popup.id !== id));
+  // 기존 함수들 유지...
+  const { addPopup } = usePopup(); // usePopup 훅 사용
+
+  // showPopup 함수를 addPopup으로 변경
+  const showPopup = (message: string, type: 'error' | 'warning' | 'info' = 'error') => {
+    addPopup(message, type);
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -299,70 +415,15 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
 └── README.md`;
   };
 
-  const handleGenerate = async () => {
-    console.log('[MainContent] Generate button clicked, running validation...');
-
-    const validationErrors = validateProjectSettings();
-    if (validationErrors.length > 0) {
-      console.log('[MainContent] Validation failed:', validationErrors);
-      showPopup(validationErrors[0], 'warning');
-      return;
-    }
-
-    if (!session?.id) {
-      showPopup('세션이 준비되지 않았습니다. 잠시 후 다시 시도해주세요.', 'error');
-      return;
-    }
-
-    try {
-      console.log('[MainContent] Starting project generation...');
-      
-      // 상태를 generating으로 먼저 변경
-      setProjectState('generating');
-      await updateSessionState('generating', {
-        name,
-        springBootVersion,
-        description,
-        group,
-        artifact
-      });
-
-      // 실제 Bedrock 호출
-      const response = await apiClient.generateProject(session.id);
-      console.log('[MainContent] Project generation request sent:', response);
-
-      if (response.status === 'generating') {
-        showPopup('프로젝트 생성이 시작되었습니다. 잠시만 기다려주세요.', 'info');
-        // 폴링은 useEffect에서 자동으로 시작됨
-      } else if (response.status === 'completed' && response.downloadUrl) {
-        // 즉시 완료된 경우 (드물지만 가능)
-        setProjectState('completed');
-        setDownloadUrl(response.downloadUrl);
-        setProjectStructure(generateProjectStructure());
-        showPopup('프로젝트 생성이 완료되었습니다!', 'info');
-      } else {
-        setProjectState('setup');
-        showPopup('프로젝트 생성에 실패했습니다. 다시 시도해주세요.', 'error');
-      }
-
-    } catch (error: unknown) {
-      console.error('[MainContent] Project generation failed:', error);
-      setProjectState('setup');
-      showPopup(`프로젝트 생성에 실패했습니다: ${getErrorMessage(error)}`, 'error');
-    }
-  };
-
   const handleDownload = () => {
     if (downloadUrl) {
       console.log('[MainContent] Downloading project from:', downloadUrl);
       
-      // 새 창에서 다운로드 URL 열기
       const link = document.createElement('a');
       link.href = downloadUrl;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       
-      // 파일명 추출 시도
       try {
         const urlObj = new URL(downloadUrl);
         const pathParts = urlObj.pathname.split('/');
@@ -396,11 +457,11 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
 
   return (
       <div className="main-content">
-        <PopupManager popups={popups} onRemovePopup={removePopup}/>
+        {/* <PopupManager popups={popups} onRemovePopup={removePopup}/> */}
 
         {projectState === 'setup' && (
             <ProjectSetup
-                uploadedFiles={uploadedFiles} // FileInfo[] 타입 그대로 전달
+                uploadedFiles={uploadedFiles}
                 onFileUpload={handleFileUpload}
                 onRemoveFile={handleRemoveFile}
                 name={name}
@@ -428,6 +489,14 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
             <ProjectResult
                 projectStructure={projectStructure || generateProjectStructure()}
                 onDownload={handleDownload}
+            />
+        )}
+
+        {/* 🆕 실패 상태 추가 */}
+        {projectState === 'failed' && (
+            <ProjectError
+                errorMessage={errorMessage}
+                onNewProject={handleNewProject}
             />
         )}
       </div>

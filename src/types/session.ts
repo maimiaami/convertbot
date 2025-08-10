@@ -1,4 +1,4 @@
-export type ProjectState = 'setup' | 'generating' | 'completed';
+export type ProjectState = 'setup' | 'generating' | 'completed' | 'failed';
 
 export interface SessionData {
   id: string;

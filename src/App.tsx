@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom';
-import { AppProvider } from './contexts/AppContext';
-import { generateSessionId } from './utils/sessionUtils';
+import React, {useEffect} from 'react';
+import {BrowserRouter as Router, Route, Routes, useNavigate} from 'react-router-dom';
+import {AppProvider} from './contexts/AppContext';
+import {PopupProvider} from './components/PopupContext';
+import {generateSessionId} from './utils/sessionUtils';
 import SessionPage from './pages/SessionPage';
 import './App.css';
 
@@ -11,7 +12,7 @@ const RedirectToNewSession: React.FC = () => {
 
   useEffect(() => {
     const newSessionId = generateSessionId();
-    navigate(`/CSV2Spring/${newSessionId}`, { replace: true });
+    navigate(`/CSV2Spring/${newSessionId}`, {replace: true});
   }, [navigate]);
 
   return (
@@ -24,7 +25,7 @@ const RedirectToNewSession: React.FC = () => {
         gap: '1rem',
         backgroundColor: '#FFFDF8'
       }}>
-        <div style={{ fontSize: '1.2rem', color: '#8b7355' }}>
+        <div style={{fontSize: '1.2rem', color: '#8b7355'}}>
           Creating new session...
         </div>
         <div style={{
@@ -34,7 +35,7 @@ const RedirectToNewSession: React.FC = () => {
           borderTop: '3px solid #FCA847',
           borderRadius: '50%',
           animation: 'spin 1s linear infinite'
-        }} />
+        }}/>
       </div>
   );
 };
@@ -42,21 +43,23 @@ const RedirectToNewSession: React.FC = () => {
 function App() {
   return (
       <AppProvider>
-        <Router>
-          <Routes>
-            {/* 루트 경로 - 새 세션으로 리디렉션 */}
-            <Route path="/" element={<RedirectToNewSession />} />
+        <PopupProvider>
+          <Router>
+            <Routes>
+              {/* 루트 경로 - 새 세션으로 리디렉션 */}
+              <Route path="/" element={<RedirectToNewSession/>}/>
 
-            {/* CSV2Spring 경로 - 새 세션으로 리디렉션 */}
-            <Route path="/CSV2Spring" element={<RedirectToNewSession />} />
+              {/* CSV2Spring 경로 - 새 세션으로 리디렉션 */}
+              <Route path="/CSV2Spring" element={<RedirectToNewSession/>}/>
 
-            {/* 세션 페이지 - 유일한 실제 페이지 */}
-            <Route path="/CSV2Spring/:sessionId" element={<SessionPage />} />
+              {/* 세션 페이지 - 유일한 실제 페이지 */}
+              <Route path="/CSV2Spring/:sessionId" element={<SessionPage/>}/>
 
-            {/* 모든 잘못된 경로 - 새 세션으로 리디렉션 */}
-            <Route path="*" element={<RedirectToNewSession />} />
-          </Routes>
-        </Router>
+              {/* 모든 잘못된 경로 - 새 세션으로 리디렉션 */}
+              <Route path="*" element={<RedirectToNewSession/>}/>
+            </Routes>
+          </Router>
+        </PopupProvider>
       </AppProvider>
   );
 }

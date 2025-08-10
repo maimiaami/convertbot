@@ -1,5 +1,5 @@
-// components/PopupManager.tsx
 import React, { useState } from 'react';
+import { usePopup } from './PopupContext';
 
 interface PopupData {
   id: string;
@@ -18,55 +18,60 @@ const PopupItem: React.FC<PopupItemProps> = ({ popup, index, onRemove }) => {
   const [isVisible, setIsVisible] = useState(true);
 
   React.useEffect(() => {
-    // 2초 후 자동 제거
+    // 4초 후 자동 제거
     const timer = setTimeout(() => {
       setIsVisible(false);
-      setTimeout(() => onRemove(popup.id), 300); // 페이드아웃 애니메이션 후 제거
-    }, 2000);
+      setTimeout(() => onRemove(popup.id), 300);
+    }, 4000);
 
     return () => clearTimeout(timer);
   }, [popup.id, onRemove]);
 
-  const getPopupStyle = () => {
-    const baseStyle = {
-      position: 'fixed' as const,
-      top: `${20 + index * 70}px`, // 높이를 70px로 줄임 (기존 80px)
-      right: '20px',
-      padding: '0.75rem 1.25rem', // 패딩 줄임 (기존 1rem 1.5rem)
-      borderRadius: '8px', // 보더 반경 줄임 (기존 12px)
-      border: '2px solid #2d3748', // 보더 두께 줄임 (기존 3px)
-      boxShadow: '0 4px 16px rgba(0, 0, 0, 0.15)', // 그림자 줄임
-      zIndex: 9999 - index,
-      maxWidth: '350px', // 최대 너비 줄임 (기존 400px)
-      minWidth: '250px', // 최소 너비 줄임 (기존 300px)
-      fontWeight: 500, // 폰트 두께 줄임 (기존 600)
-      fontSize: '0.85rem', // 폰트 크기 추가
-      transform: isVisible ? 'translateX(0)' : 'translateX(100%)',
+  // 마침표 뒤에 줄바꿈 추가하는 함수
+  const formatMessage = (message: string): string => {
+    return message.replace(/\.\s+/g, '.\n');
+  };
+
+  const getPopupStyle = (): React.CSSProperties => {
+    const baseStyle: React.CSSProperties = {
+      position: 'fixed',
+      top: `${24 + index * 85}px`, // 우측 상단에서 시작, 간격을 살짝 늘림
+      right: '24px',
+      padding: '16px 20px',
+      borderRadius: '12px',
+      border: 'none',
+      boxShadow: '0 10px 25px rgba(0, 0, 0, 0.15), 0 4px 10px rgba(0, 0, 0, 0.1)',
+      zIndex: 999999 + index, // 매우 높은 z-index
+      maxWidth: '600px', // 400px → 600px로 늘림
+      minWidth: '400px', // 280px → 400px로 늘림
+      fontWeight: 500,
+      fontSize: '14px',
+      transform: isVisible ? 'translateX(0) scale(1)' : 'translateX(100%) scale(0.95)',
       opacity: isVisible ? 1 : 0,
-      transition: 'all 0.3s ease-in-out',
+      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+      backdropFilter: 'blur(10px)',
+      fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif',
+      pointerEvents: 'none' // 클릭 불가능하도록 변경
     };
 
     switch (popup.type) {
       case 'error':
         return {
           ...baseStyle,
-          background: 'linear-gradient(135deg, #fed7d7, #feb2b2)',
-          color: '#c53030',
-          borderColor: '#e53e3e'
+          background: 'linear-gradient(135deg, #ff6b6b, #ee5a5a)',
+          color: '#ffffff',
         };
       case 'warning':
         return {
           ...baseStyle,
-          background: 'linear-gradient(135deg, #fefcbf, #faf089)',
-          color: '#d69e2e',
-          borderColor: '#ecc94b'
+          background: 'linear-gradient(135deg, #ffd43b, #fab005)',
+          color: '#ffffff',
         };
       case 'info':
         return {
           ...baseStyle,
-          background: 'linear-gradient(135deg, #bee3f8, #90cdf4)',
-          color: '#2b6cb0',
-          borderColor: '#4299e1'
+          background: 'linear-gradient(135deg, #4ecdc4, #339af0)',
+          color: '#ffffff',
         };
       default:
         return baseStyle;
@@ -76,50 +81,60 @@ const PopupItem: React.FC<PopupItemProps> = ({ popup, index, onRemove }) => {
   const getIcon = () => {
     switch (popup.type) {
       case 'error':
-        return '❌';
-      case 'warning':
         return '⚠️';
+      case 'warning':
+        return '💡';
       case 'info':
-        return 'ℹ️';
+        return '✅';
       default:
-        return '❌';
+        return '⚠️';
     }
   };
 
   return (
-      <div style={getPopupStyle()}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <span style={{ fontSize: '1rem' }}>{getIcon()}</span> {/* 아이콘 크기 줄임 (기존 1.2rem) */}
-          <span style={{
-            flex: 1,
-            whiteSpace: 'pre-line',
-            fontSize: '0.8rem', // 메시지 텍스트 크기
-            lineHeight: 1.3 // 줄 간격
-          }}>
-          {popup.message}
+    <div style={getPopupStyle()}>
+      <div style={{ 
+        display: 'flex', 
+        alignItems: 'center', // flex-start → center로 변경하여 세로 중앙 정렬
+        gap: '12px'
+      }}>
+        <span style={{ 
+          fontSize: '18px',
+          flexShrink: 0,
+          lineHeight: 1.4, // 텍스트와 동일한 line-height 적용
+          display: 'flex', // flex 추가하여 아이콘 자체도 중앙 정렬
+          alignItems: 'center' // 아이콘 내부 정렬
+        }}>
+          {getIcon()}
         </span>
-        </div>
+        <span style={{
+          flex: 1,
+          whiteSpace: 'pre-line' as const,
+          lineHeight: 1.4, // 명시적으로 line-height 설정
+          fontSize: '14px',
+          fontWeight: 500
+        }}>
+          {formatMessage(popup.message)}
+        </span>
       </div>
+    </div>
   );
 };
 
-interface PopupManagerProps {
-  popups: PopupData[];
-  onRemovePopup: (id: string) => void;
-}
+const PopupManager: React.FC = () => {
+  const { popups, removePopup } = usePopup();
 
-const PopupManager: React.FC<PopupManagerProps> = ({ popups, onRemovePopup }) => {
   return (
-      <>
-        {popups.map((popup, index) => (
-            <PopupItem
-                key={popup.id}
-                popup={popup}
-                index={index}
-                onRemove={onRemovePopup}
-            />
-        ))}
-      </>
+    <>
+      {popups.map((popup, index) => (
+        <PopupItem
+          key={popup.id}
+          popup={popup}
+          index={index}
+          onRemove={removePopup}
+        />
+      ))}
+    </>
   );
 };
 
