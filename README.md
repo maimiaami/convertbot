@@ -32,13 +32,7 @@ graph TB
     ProjectGenerator --> S3Projects[📦 S3<br/>프로젝트 ZIP]
     
     ProjectGenerator -.-> |비동기 처리| ProjectGenerator
-    
-    classDef userClass fill:#3498db,stroke:#2980b9,stroke-width:2px,color:#ffffff
-    classDef frontendClass fill:#2ecc71,stroke:#27ae60,stroke-width:2px,color:#ffffff
-    classDef lambdaClass fill:#f39c12,stroke:#e67e22,stroke-width:2px,color:#ffffff
-    classDef awsClass fill:#9b59b6,stroke:#8e44ad,stroke-width:2px,color:#ffffff
-    classDef aiClass fill:#e74c3c,stroke:#c0392b,stroke-width:2px,color:#ffffff
-    
+        
     class User userClass
     class Browser frontendClass
     class SessionHandler,FileHandler,ProjectGenerator lambdaClass
