@@ -17,7 +17,7 @@ CSV 파일을 업로드하면 **Amazon Bedrock AI**가 완전한 **Spring Boot �
 ## 🏗️ 시스템 아키텍처
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Roboto, sans-serif", "fontSize": "13px", "primaryColor": "#f8f9fa", "primaryTextColor": "#2c3e50", "primaryBorderColor": "#34495e", "lineColor": "#7f8c8d", "secondaryColor": "#ecf0f1", "tertiaryColor": "#ffffff", "background": "#ffffff", "mainBkg": "#f8f9fa", "secondBkg": "#ecf0f1", "cScale0": "#ecf0f1", "cScale1": "#d5dbdb", "cScale2": "#bdc3c7"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Roboto, sans-serif", "fontSize": "11px", "primaryColor": "#f8f9fa", "primaryTextColor": "#2c3e50", "primaryBorderColor": "#34495e", "lineColor": "#7f8c8d", "secondaryColor": "#ecf0f1", "tertiaryColor": "#ffffff", "background": "#ffffff", "mainBkg": "#f8f9fa", "secondBkg": "#ecf0f1", "cScale0": "#ecf0f1", "cScale1": "#d5dbdb", "cScale2": "#bdc3c7"}}}%%
 graph TB
     User[사용자] --> Browser[React Frontend]
     Browser --> APIGateway[API Gateway]
@@ -42,7 +42,7 @@ graph TB
 
 ### 📊 작동 과정
 ``` mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Roboto, sans-serif", "fontSize": "13px", "primaryColor": "#ffffff", "primaryTextColor": "#2c3e50", "primaryBorderColor": "#34495e", "lineColor": "#95a5a6", "actorBkg": "#ecf0f1", "actorBorder": "#bdc3c7", "actorTextColor": "#2c3e50", "activationBkgColor": "#e8f4fd", "activationBorderColor": "#3498db", "sequenceNumberColor": "#2c3e50", "signalColor": "#34495e", "signalTextColor": "#2c3e50", "labelBoxBkgColor": "#f8f9fa", "labelBoxBorderColor": "#bdc3c7", "labelTextColor": "#2c3e50", "loopTextColor": "#2c3e50", "noteBorderColor": "#95a5a6", "noteBkgColor": "#f8f9fa", "noteTextColor": "#2c3e50"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Roboto, sans-serif", "fontSize": "12px", "primaryColor": "#ffffff", "primaryTextColor": "#2c3e50", "primaryBorderColor": "#34495e", "lineColor": "#95a5a6", "actorBkg": "#ecf0f1", "actorBorder": "#bdc3c7", "actorTextColor": "#2c3e50", "activationBkgColor": "#e8f4fd", "activationBorderColor": "#3498db", "sequenceNumberColor": "#2c3e50", "signalColor": "#34495e", "signalTextColor": "#2c3e50", "labelBoxBkgColor": "#f8f9fa", "labelBoxBorderColor": "#bdc3c7", "labelTextColor": "#2c3e50", "loopTextColor": "#2c3e50", "noteBorderColor": "#95a5a6", "noteBkgColor": "#f8f9fa", "noteTextColor": "#2c3e50"}}}%%
 sequenceDiagram
     participant User as 사용자
     participant Frontend as 프론트엔드
