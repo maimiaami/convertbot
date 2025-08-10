@@ -26,6 +26,7 @@ export interface SessionValidationResponse {
     artifact: string;
     projectStructure?: string;
   };
+  downloadUrl?: string; // 🔄 추가된 필드
 }
 
 // 파일 업로드 관련 타입들
@@ -70,6 +71,15 @@ export interface UpdateSessionStateRequest {
     artifact: string;
     projectStructure?: string;
   };
+}
+
+// 🆕 새로 추가된 타입
+export interface GenerateProjectResponse {
+  message: string;
+  status: 'generating' | 'completed' | 'failed';
+  sessionId: string;
+  downloadUrl?: string;
+  projectName?: string;
 }
 
 class ApiClient {
@@ -285,6 +295,19 @@ class ApiClient {
     await this.client.delete(`/api/session/${sessionId}/files/${fileId}`);
   }
 
+  // 🆕 새로 추가된 메서드
+  async generateProject(sessionId: string): Promise<GenerateProjectResponse> {
+    try {
+      console.log('[API] Starting project generation:', sessionId);
+      const response = await this.client.post<GenerateProjectResponse>(`/api/session/${sessionId}/generate`);
+      console.log('[API] Project generation started:', response.data);
+      return response.data;
+    } catch (error: unknown) {
+      console.error('[API] Failed to start project generation:', getErrorMessage(error));
+      throw new Error(`Failed to start project generation: ${getErrorMessage(error)}`);
+    }
+  }
+
   // 현재 설정 확인용 (디버깅)
   getConfig() {
     return {
@@ -295,6 +318,5 @@ class ApiClient {
   }
 }
 
-// 싱글톤 인스턴스 export
 export const apiClient = new ApiClient();
 export default ApiClient;

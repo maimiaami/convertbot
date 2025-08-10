@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSession } from '../hooks/useSession';
 import { useFileUpload } from '../hooks/useFileUpload';
 import { apiClient } from '../services/api';
-import { useAppState } from '../hooks/useAppHooks';
-import { getErrorMessage } from '../types/error'; // 추가된 import
+import { getErrorMessage } from '../types/error';
 import PopupManager from './PopupManager';
 import ProjectSetup from './ProjectSetup';
 import GeneratingState from './GeneratingState';
@@ -22,15 +21,6 @@ interface MainContentProps {
   sessionId?: string;
 }
 
-interface ProjectData {
-  name: string;
-  springBootVersion: string;
-  description: string;
-  group: string;
-  artifact: string;
-  projectStructure?: string;
-}
-
 const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
   const [projectState, setProjectState] = useState<ProjectState>('setup');
   const [name, setName] = useState('demo');
@@ -39,40 +29,37 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
   const [group, setGroup] = useState('com.example');
   const [artifact, setArtifact] = useState('demo');
   const [projectStructure, setProjectStructure] = useState<string>('');
+  const [downloadUrl, setDownloadUrl] = useState<string>('');
   const [popups, setPopups] = useState<PopupData[]>([]);
   const [isStateLoaded, setIsStateLoaded] = useState(false);
 
-  // 세션과 파일 업로드 훅 사용
+  // 기존 훅들
   const { session, isLoading: isSessionLoading } = useSession(sessionId);
   const { uploadedFiles, isUploading, isLoadingFiles, uploadFile, deleteFile, loadFiles, resetFiles } = useFileUpload();
-  const { updateProjectState } = useAppState();
 
-  // Package Name 자동 생성 (Group + Artifact 조합)
+  // Package Name 자동 생성
   const packageName = React.useMemo(() => {
     if (!group.trim() || !artifact.trim()) {
       return '';
     }
-
-    // Group과 Artifact를 조합하여 Package Name 생성
     const cleanGroup = group.trim().toLowerCase();
     const cleanArtifact = artifact.trim().toLowerCase().replace(/[^a-zA-Z0-9]/g, '');
-
     return `${cleanGroup}.${cleanArtifact}`;
   }, [group, artifact]);
 
   // 세션 상태 업데이트 함수
-  const updateSessionState = async (newState: ProjectState, projectData?: ProjectData) => {
+  const updateSessionState = async (newState: ProjectState, projectData?: {
+    name: string;
+    springBootVersion: string;
+    description: string;
+    group: string;
+    artifact: string;
+    projectStructure?: string;
+  }) => {
     if (!session?.id) return;
 
     try {
-      const updateData: ProjectData = projectData ? {
-        name: projectData.name || name,
-        springBootVersion: projectData.springBootVersion || springBootVersion,
-        description: projectData.description || description,
-        group: projectData.group || group,
-        artifact: projectData.artifact || artifact,
-        projectStructure: projectData.projectStructure || projectStructure
-      } : {
+      const updateData = projectData || {
         name,
         springBootVersion,
         description,
@@ -86,9 +73,6 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
         projectData: updateData
       });
 
-      // 로컬 상태도 업데이트
-      updateProjectState(newState, updateData);
-
       console.log('[MainContent] Session state updated:', newState);
     } catch (error: unknown) {
       console.error('[MainContent] Failed to update session state:', error);
@@ -96,17 +80,15 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
     }
   };
 
-  // 세션이 변경되거나 준비되면 파일 목록과 상태 로드
+  // 세션 상태 복원 로직 (downloadUrl은 세션 타입에서 제거하고 다른 방식으로 처리)
   useEffect(() => {
     if (session?.id && !isStateLoaded) {
       console.log('[MainContent] Session ready, loading session state and files:', session.id);
 
-      // 세션에서 프로젝트 상태 복원
       if (session.projectState) {
         console.log('[MainContent] Restoring project state:', session.projectState);
         setProjectState(session.projectState);
 
-        // 프로젝트 데이터도 복원
         if (session.projectData) {
           setName(session.projectData.name);
           setSpringBootVersion(session.projectData.springBootVersion);
@@ -117,22 +99,60 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
             setProjectStructure(session.projectData.projectStructure);
           }
         }
+
+        // completed 상태면 별도로 다운로드 URL 확인
+        if (session.projectState === 'completed') {
+          // 필요시 별도 API로 다운로드 URL 조회 가능
+          // setDownloadUrl(someDownloadUrl);
+        }
       }
 
       setIsStateLoaded(true);
-
-      // 파일 목록 로드
       loadFiles(session.id).catch(err => {
         console.error('[MainContent] Failed to load files:', getErrorMessage(err));
       });
     } else if (!session?.id) {
-      // 세션이 없으면 파일 목록과 상태 초기화
-      console.log('[MainContent] No session, resetting files and state');
       resetFiles();
       setIsStateLoaded(false);
       setProjectState('setup');
     }
   }, [session?.id, session?.projectState, session?.projectData, isStateLoaded, loadFiles, resetFiles]);
+
+  // 프로젝트 생성 상태 폴링
+  useEffect(() => {
+    if (!session?.id || projectState !== 'generating') return;
+
+    const pollProjectStatus = async () => {
+      try {
+        console.log('[MainContent] Polling project generation status...');
+        const sessionData = await apiClient.validateSession(session.id);
+        
+        if (sessionData.projectState !== 'generating') {
+          console.log('[MainContent] Project generation completed:', sessionData.projectState);
+          
+          setProjectState(sessionData.projectState);
+          
+          if (sessionData.projectState === 'completed' && sessionData.downloadUrl) {
+            setDownloadUrl(sessionData.downloadUrl);
+            setProjectStructure(generateProjectStructure());
+            showPopup('프로젝트 생성이 완료되었습니다!', 'info');
+          } else if (sessionData.projectState === 'setup') { // 'failed' 대신 'setup' 사용
+            showPopup('프로젝트 생성에 실패했습니다. 다시 시도해주세요.', 'error');
+          }
+        }
+      } catch (error) {
+        console.error('[MainContent] Failed to poll project status:', getErrorMessage(error));
+      }
+    };
+
+    // 즉시 실행 후 5초마다 폴링
+    pollProjectStatus();
+    const pollInterval = setInterval(pollProjectStatus, 5000);
+
+    return () => {
+      clearInterval(pollInterval);
+    };
+  }, [session?.id, projectState]);
 
   const showPopup = (message: string, type: 'error' | 'warning' | 'info' = 'error') => {
     const newPopup: PopupData = {
@@ -154,7 +174,6 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
       return;
     }
 
-    // 프로젝트 상태가 setup이 아니면 파일 업로드 불가
     if (projectState !== 'setup') {
       showPopup('프로젝트 생성이 시작된 후에는 파일을 추가할 수 없습니다.', 'warning');
       return;
@@ -177,7 +196,6 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
       return;
     }
 
-    // 각 파일을 순차적으로 업로드
     for (const file of csvFiles) {
       try {
         await uploadFile(session.id, file);
@@ -197,7 +215,6 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
       return;
     }
 
-    // 프로젝트 상태가 setup이 아니면 파일 삭제 불가
     if (projectState !== 'setup') {
       showPopup('프로젝트 생성이 시작된 후에는 파일을 삭제할 수 없습니다.', 'warning');
       return;
@@ -218,7 +235,6 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
     }
   };
 
-  // 프로젝트 생성 전 유효성 검사
   const validateProjectSettings = (): string[] => {
     const errors: string[] = [];
 
@@ -267,11 +283,9 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
 │   │   │   └── ${packagePath}/
 │   │   │       ├── ${name.charAt(0).toUpperCase() + name.slice(1)}Application.java
 │   │   │       ├── controller/
-│   │   │       │   └── CsvController.java
 │   │   │       ├── service/
-│   │   │       │   └── CsvService.java
+│   │   │       ├── repository/
 │   │   │       └── model/
-│   │   │           └── CsvData.java
 │   │   └── resources/
 │   │       ├── application.properties
 │   │       ├── static/
@@ -288,98 +302,105 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
   const handleGenerate = async () => {
     console.log('[MainContent] Generate button clicked, running validation...');
 
-    // 유효성 검사 실행
     const validationErrors = validateProjectSettings();
-
     if (validationErrors.length > 0) {
       console.log('[MainContent] Validation failed:', validationErrors);
       showPopup(validationErrors[0], 'warning');
       return;
     }
 
-    console.log('[MainContent] Validation passed, starting project generation...');
-
-    // 상태를 generating으로 변경 (세션에도 저장)
-    setProjectState('generating');
-    await updateSessionState('generating');
+    if (!session?.id) {
+      showPopup('세션이 준비되지 않았습니다. 잠시 후 다시 시도해주세요.', 'error');
+      return;
+    }
 
     try {
-      // 프로젝트 생성 시뮬레이션
-      await new Promise(resolve => setTimeout(resolve, 3000));
-
-      const structure = generateProjectStructure();
-      setProjectStructure(structure);
-
-      // 상태를 completed로 변경 (세션에도 저장)
-      setProjectState('completed');
-      await updateSessionState('completed', {
+      console.log('[MainContent] Starting project generation...');
+      
+      // 상태를 generating으로 먼저 변경
+      setProjectState('generating');
+      await updateSessionState('generating', {
         name,
         springBootVersion,
         description,
         group,
-        artifact,
-        projectStructure: structure
+        artifact
       });
 
-      showPopup('Spring Boot 프로젝트가 성공적으로 생성되었습니다!', 'info');
+      // 실제 Bedrock 호출
+      const response = await apiClient.generateProject(session.id);
+      console.log('[MainContent] Project generation request sent:', response);
+
+      if (response.status === 'generating') {
+        showPopup('프로젝트 생성이 시작되었습니다. 잠시만 기다려주세요.', 'info');
+        // 폴링은 useEffect에서 자동으로 시작됨
+      } else if (response.status === 'completed' && response.downloadUrl) {
+        // 즉시 완료된 경우 (드물지만 가능)
+        setProjectState('completed');
+        setDownloadUrl(response.downloadUrl);
+        setProjectStructure(generateProjectStructure());
+        showPopup('프로젝트 생성이 완료되었습니다!', 'info');
+      } else {
+        setProjectState('setup');
+        showPopup('프로젝트 생성에 실패했습니다. 다시 시도해주세요.', 'error');
+      }
+
     } catch (error: unknown) {
-      console.error('Error generating project:', error);
-      showPopup('프로젝트 생성 중 오류가 발생했습니다. 다시 시도해주세요.', 'error');
-      // 에러 시 setup 상태로 돌아가지 않고 현재 상태 유지
+      console.error('[MainContent] Project generation failed:', error);
+      setProjectState('setup');
+      showPopup(`프로젝트 생성에 실패했습니다: ${getErrorMessage(error)}`, 'error');
     }
   };
 
   const handleDownload = () => {
-    try {
-      const packagePath = packageName.replace(/\./g, '/');
-
-      const projectFiles = `=== ${artifact}/src/main/java/${packagePath}/${name.charAt(0).toUpperCase() + name.slice(1)}Application.java ===
-package ${packageName};
-
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-
-@SpringBootApplication
-public class ${name.charAt(0).toUpperCase() + name.slice(1)}Application {
-    public static void main(String[] args) {
-        SpringApplication.run(${name.charAt(0).toUpperCase() + name.slice(1)}Application.class, args);
-    }
-}
-`;
-
-      const blob = new Blob([projectFiles], {type: 'text/plain'});
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${artifact}-spring-project.txt`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
-      showPopup('프로젝트가 성공적으로 다운로드되었습니다!', 'info');
-    } catch (error: unknown) {
-      console.error('Error downloading project:', error);
-      showPopup('다운로드 중 오류가 발생했습니다. 다시 시도해주세요.', 'error');
+    if (downloadUrl) {
+      console.log('[MainContent] Downloading project from:', downloadUrl);
+      
+      // 새 창에서 다운로드 URL 열기
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      
+      // 파일명 추출 시도
+      try {
+        const urlObj = new URL(downloadUrl);
+        const pathParts = urlObj.pathname.split('/');
+        const filename = pathParts[pathParts.length - 1] || `${artifact}-project.zip`;
+        link.download = filename;
+      } catch {
+        link.download = `${artifact}-project.zip`;
+      }
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      showPopup('프로젝트 다운로드를 시작합니다.', 'info');
+    } else {
+      showPopup('다운로드 URL이 준비되지 않았습니다.', 'error');
     }
   };
 
-  const renderContent = () => {
-    // 세션 로딩 중
-    if (isSessionLoading || !isStateLoaded) {
-      return <div className="loading">세션을 준비중입니다...</div>;
-    }
+  // 로딩 상태 처리
+  if (isSessionLoading || !isStateLoaded) {
+    return (
+        <div className="main-content">
+          <div className="loading-container">
+            <div className="loading-spinner"></div>
+            <p>세션을 준비하고 있습니다...</p>
+          </div>
+        </div>
+    );
+  }
 
-    // 세션은 준비되었지만 파일 로딩 중 (단, 이미 파일이 있으면 표시하지 않음)
-    if (isLoadingFiles && uploadedFiles.length === 0 && projectState === 'setup') {
-      return <div className="loading">파일을 불러오는 중입니다...</div>;
-    }
+  return (
+      <div className="main-content">
+        <PopupManager popups={popups} onRemovePopup={removePopup}/>
 
-    switch (projectState) {
-      case 'setup':
-        return (
+        {projectState === 'setup' && (
             <ProjectSetup
-                uploadedFiles={uploadedFiles.map(f => ({ name: f.filename, size: f.size } as File))}
+                uploadedFiles={uploadedFiles} // FileInfo[] 타입 그대로 전달
                 onFileUpload={handleFileUpload}
                 onRemoveFile={handleRemoveFile}
                 name={name}
@@ -395,32 +416,21 @@ public class ${name.charAt(0).toUpperCase() + name.slice(1)}Application {
                 setArtifact={setArtifact}
                 onGenerate={handleGenerate}
                 isGenerating={false}
-                isUploading={isUploading}
+                isUploading={isUploading || isLoadingFiles}
             />
-        );
-      case 'generating':
-        return <GeneratingState />;
-      case 'completed':
-        return (
+        )}
+
+        {projectState === 'generating' && (
+            <GeneratingState />
+        )}
+
+        {projectState === 'completed' && (
             <ProjectResult
-                projectStructure={projectStructure}
+                projectStructure={projectStructure || generateProjectStructure()}
                 onDownload={handleDownload}
             />
-        );
-      default:
-        return null;
-    }
-  };
-
-  return (
-      <>
-        <main className="main-content">
-          <div className="content-container">
-            {renderContent()}
-          </div>
-        </main>
-        <PopupManager popups={popups} onRemovePopup={removePopup} />
-      </>
+        )}
+      </div>
   );
 };
 
