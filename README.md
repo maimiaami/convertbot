@@ -41,14 +41,13 @@ graph TB
     class BedrockAI ai
 ```
 
-```
 ### 📊 작동 과정
 ``` mermaid
 sequenceDiagram
     participant 사용자
     participant Frontend
     participant Lambda
-    participant Bedrock AI
+    participant Bedrock_AI as Bedrock AI
     participant S3
 
     사용자->>Frontend: CSV 업로드
@@ -56,8 +55,8 @@ sequenceDiagram
     Lambda->>S3: CSV 저장
     
     Frontend->>Lambda: 프로젝트 생성 요청
-    Lambda->>Bedrock AI: 코드 생성 요청
-    Bedrock AI-->>Lambda: Spring Boot 코드
+    Lambda->>Bedrock_AI: 코드 생성 요청
+    Bedrock_AI-->>Lambda: Spring Boot 코드
     Lambda->>S3: ZIP 파일 생성
     Lambda-->>Frontend: 다운로드 URL 제공
 ```
