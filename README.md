@@ -19,7 +19,7 @@ CSV 파일을 업로드하면 **Amazon Bedrock AI**가 완전한 **Spring Boot �
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Roboto, sans-serif", "fontSize": "13px", "primaryColor": "#f8f9fa", "primaryTextColor": "#2c3e50", "primaryBorderColor": "#34495e", "lineColor": "#7f8c8d", "secondaryColor": "#ecf0f1", "tertiaryColor": "#ffffff", "background": "#ffffff", "mainBkg": "#f8f9fa", "secondBkg": "#ecf0f1", "cScale0": "#ecf0f1", "cScale1": "#d5dbdb", "cScale2": "#bdc3c7"}}}%%
 graph TB
-    User[👤 사용자] --> Browser[React Frontend]
+    User[사용자] --> Browser[React Frontend]
     Browser --> APIGateway[API Gateway]
     
     APIGateway --> SessionHandler[Session Handler]
