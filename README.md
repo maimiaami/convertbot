@@ -24,7 +24,7 @@ graph TB
     
     APIGateway --> SessionHandler[Session Handler]
     APIGateway --> FileHandler[File Handler]
-    APIGateway --> ProjectGenerator[Project Generator Handler]
+    APIGateway --> ProjectGenerator[Project Generator]
     
     SessionHandler --> DynamoDB[DynamoDB<br/>세션 관리]
     FileHandler --> S3Files[S3<br/>CSV 파일]
