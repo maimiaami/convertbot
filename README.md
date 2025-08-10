@@ -1,195 +1,140 @@
 # CSV2Spring 🚀
 
-> **Turn any CSV file into a Spring Boot project instantly.**  
-> A powerful web application for rapid prototyping and development that automatically generates complete Spring Boot projects from your CSV data.
+> **CSV 파일을 Spring Boot 프로젝트로 즉시 변환**  
+> AI 기반 자동 코드 생성으로 완전한 Spring Boot 애플리케이션을 몇 분 만에 생성하세요.
 
 ![CSV2Spring Demo](https://img.shields.io/badge/Status-Active-brightgreen)
 ![React](https://img.shields.io/badge/React-19.1.0-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8.3-blue)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.0-green)
-![Vite](https://img.shields.io/badge/Vite-7.0.4-purple)
+![AWS Lambda](https://img.shields.io/badge/AWS-Lambda-orange)
+![Bedrock](https://img.shields.io/badge/Amazon-Bedrock-red)
 
-## 🎯 Overview
+## 🎯 개요
 
-CSV2Spring is a modern, intuitive web application that transforms CSV files into fully functional Spring Boot projects. Perfect for developers who need to quickly prototype applications based on existing data structures. Upload your CSV files, configure your project preferences, and download a complete Spring Boot application with proper MVC architecture, RESTful APIs, and database integration.
+CSV 파일을 업로드하면 **Amazon Bedrock AI**가 완전한 **Spring Boot 프로젝트**를 자동 생성합니다. MVC 아키텍처, RESTful API, JPA 엔티티까지 모든 것이 포함됩니다.
 
-## ✨ Features
+## 🏗️ 시스템 아키텍처
 
-### 📊 Data Processing
-- 📁 **Multi-File CSV Upload** - Support for up to 20 CSV files simultaneously
-- 🔍 **Intelligent Data Analysis** - Automatically detects column types and relationships
-- 📋 **Real-time Validation** - Instant feedback on file format and structure
-- 🗂️ **File Management** - Easy add/remove files before generation
-
-### 🏗️ Project Generation
-- 🔧 **Customizable Project Settings** - Full control over Spring Boot configuration
-- 📦 **Complete MVC Structure** - Generated controllers, services, repositories, and models
-- 🌐 **RESTful API Generation** - Auto-created endpoints for CRUD operations
-- 📋 **Project Structure Preview** - Visual representation of generated files
-- ⚡ **Fast Generation** - Cloud-powered project creation
-
-### 🎨 User Experience
-- 📱 **Responsive Design** - Seamless experience across all devices
-- 🎯 **Intuitive Interface** - Clean, modern UI with helpful tooltips
-- 📊 **Real-time Progress** - Visual feedback during generation process
-- 💾 **Session Persistence** - Your work is automatically saved
-- 🔔 **Smart Notifications** - Informative popup messages
-
-## 🛠️ Tech Stack
-
-### Frontend Architecture
-- **React 19.1.0** - Latest React with concurrent features
-- **TypeScript 5.8.3** - Full type safety and IntelliSense
-- **Vite 7.0.4** - Lightning-fast build tool and HMR
-- **React Router 7.8.0** - Client-side routing with nested routes
-- **CSS3 + Custom Variables** - Modern styling with design system
-- **UUID v11** - Unique identifier generation
-
-### Generated Backend Stack
-- **Spring Boot** (4.0.0 / 3.5.5 / 3.4.9) - Enterprise-grade framework
-- **Maven** - Dependency management and build automation
-- **Spring Web** - RESTful web services
-- **Spring Data JPA** - Database abstraction layer
-- **H2 Database** - Embedded database for development
-- **Apache Commons CSV** - CSV processing utilities
-
-### Development Tools
-- **ESLint** - Code quality and style enforcement
-- **TypeScript ESLint** - TypeScript-specific linting rules
-- **Vite Plugin React** - React Fast Refresh support
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- **Node.js** 18.0+ (LTS recommended)
-- **npm** 9.0+ or **yarn** 1.22+
-- Modern web browser (Chrome 90+, Firefox 88+, Safari 14+)
-
-### Quick Start
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/yourusername/csv2spring.git
-   cd csv2spring
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   # or
-   yarn install
-   ```
-
-3. **Start development server**
-   ```bash
-   npm run dev
-   # or
-   yarn dev
-   ```
-
-4. **Open your browser**
-   ```
-   http://localhost:5173
-   ```
-
-### Build for Production
-
-```bash
-# Build optimized production bundle
-npm run build
-
-# Preview production build locally
-npm run preview
+```mermaid
+graph TB
+    User[👤 사용자] --> Browser[🌐 React Frontend]
+    Browser --> APIGateway[🔗 AWS API Gateway]
+    
+    APIGateway --> SessionHandler[⚡ Session Handler]
+    APIGateway --> FileHandler[⚡ File Handler]
+    APIGateway --> ProjectGenerator[⚡ Project Generator]
+    
+    SessionHandler --> DynamoDB[🗄️ DynamoDB<br/>세션 관리]
+    FileHandler --> S3Files[📦 S3<br/>CSV 파일]
+    ProjectGenerator --> BedrockAI[🤖 Bedrock AI<br/>코드 생성]
+    ProjectGenerator --> S3Projects[📦 S3<br/>프로젝트 ZIP]
+    
+    ProjectGenerator -.-> |비동기 처리| ProjectGenerator
+    
+    classDef aws fill:#ff9900,stroke:#232f3e,stroke-width:2px,color:#fff
+    classDef frontend fill:#61dafb,stroke:#20232a,stroke-width:2px
+    classDef ai fill:#ff6b6b,stroke:#c92a2a,stroke-width:2px,color:#fff
+    
+    class APIGateway,DynamoDB,S3Files,S3Projects,SessionHandler,FileHandler,ProjectGenerator aws
+    class Browser frontend
+    class BedrockAI ai
 ```
 
-## 📖 Usage Guide
-### Step 1: Upload CSV Files 📁
-- **Drag & Drop**: Simply drag your CSV files onto the upload area
-- **File Browser**: Click the upload area to select files from your computer
-- **Multiple Files**: Upload up to 20 CSV files in a single project
-- **File Validation**: Automatic format checking and error reporting
-
-### Step 2: Configure Project Settings ⚙️
-#### Basic Information
-- **Name**: Your project's display name (e.g., "E-commerce API")
-- **Description**: Brief project description for documentation
-- **Spring Boot Version**: Choose from available stable and snapshot versions
-
-#### Maven Configuration
-- **Group ID**: Your organization's reverse domain (e.g., `com.yourcompany`)
-- **Artifact ID**: Project identifier (e.g., ) `ecommerce-api`
-- **Package Name**: Automatically generated from Group + Artifact
-
-### Step 3: Generate Project 🔄
-- Click **"Generate Project"** to start the creation process
-- Monitor progress with real-time status updates
-- Review the generated project structure in the preview
-
-### Step 4: Download & Use 📥
-- Click **"Download Project"** to get your ZIP file
-- Extract and import into your favorite IDE
-- Run with `mvn spring-boot:run` or your IDE's run configuration
-
-## 🏗️ Generated Project Structure
 ```
-your-project/
-├── src/
-│   ├── main/
-│   │   ├── java/
-│   │   │   └── com/yourcompany/yourproject/
-│   │   │       ├── YourProjectApplication.java
-│   │   │       ├── controller/          # REST Controllers
-│   │   │       ├── service/            # Business Logic
-│   │   │       ├── repository/         # Data Access Layer
-│   │   │       └── model/             # JPA Entities
-│   │   └── resources/
-│   │       ├── application.properties
-│   │       ├── static/                # Static Web Assets
-│   │       └── templates/             # Thymeleaf Templates
-│   └── test/
-│       └── java/                      # Unit Tests
-├── pom.xml                           # Maven Configuration
-├── .gitignore                        # Git Ignore Rules
-└── README.md                         # Project Documentation
+### 📊 작동 과정
+``` mermaid
+sequenceDiagram
+    participant 사용자
+    participant Frontend
+    participant Lambda
+    participant Bedrock AI
+    participant S3
+
+    사용자->>Frontend: CSV 업로드
+    Frontend->>Lambda: 세션 생성 & 파일 업로드
+    Lambda->>S3: CSV 저장
+    
+    Frontend->>Lambda: 프로젝트 생성 요청
+    Lambda->>Bedrock AI: 코드 생성 요청
+    Bedrock AI-->>Lambda: Spring Boot 코드
+    Lambda->>S3: ZIP 파일 생성
+    Lambda-->>Frontend: 다운로드 URL 제공
 ```
 
-## 🔧 Development
-### Available Scripts
+## ✨ 주요 기능
+
+- 📁 **최대 20개 CSV 파일** 동시 업로드
+- 🤖 **AI 기반 코드 생성** - 컬럼 타입 자동 추론
+- 🏗️ **완전한 MVC 구조** - Controller, Service, Repository, Entity
+- ⚡ **빠른 생성** - 비동기 처리로 즉시 응답
+- 📱 **반응형 UI** - 실시간 진행 상황 표시
+
+## 🛠️ 기술 스택
+
+**프론트엔드**: React 19.1.0, TypeScript 5.8.3, Vite 7.0.4
+**백엔드**: AWS Lambda, API Gateway, DynamoDB, S3, Bedrock AI
+**생성 결과**: Spring Boot, Maven, JPA, H2 Database
+
+## 🚀 빠른 시작
+
 ``` bash
-  # Development
-  npm run dev          # Start development server with HMR
-  npm run build        # Build for production
-  npm run preview      # Preview production build
-  npm run lint         # Run ESLint code analysis
-  npm run lint:fix     # Auto-fix ESLint issues
-
-# Type Checking
-npx tsc --noEmit     # TypeScript type checking
+    # 1. 저장소 복제 및 설치
+    git clone https://github.com/yourusername/csv2spring.git
+    cd csv2spring
+    npm install
+    
+    # 2. 개발 서버 시작
+    npm run dev
+    
+    # 3. 브라우저에서 접속
+    # http://localhost:5173
 ```
 
-### Environment Setup
-The application uses environment-based configuration. Create a `.env` file for local development:
+## 📖 사용법
+
+1. **CSV 업로드** - 드래그&드롭으로 파일 업로드
+2. **프로젝트 설정** - Group ID, Artifact ID, Spring Boot 버전 선택
+3. **생성 시작** - AI가 자동으로 완전한 프로젝트 생성
+4. **다운로드** - ZIP 파일을 받아 IDE에서 실행
+
+🔍 생성되는 프로젝트 구조
+
+``` 
+    your-project/
+    ├── src/main/java/com/yourcompany/yourproject/
+    │   ├── YourProjectApplication.java    # 메인 애플리케이션
+    │   ├── controller/                    # REST API
+    │   ├── service/                       # 비즈니스 로직
+    │   ├── repository/                    # 데이터 액세스
+    │   └── model/                         # JPA 엔티티
+    ├── src/main/resources/
+    │   └── application.properties         # 설정 파일
+    └── pom.xml                           # Maven 의존성
+```
+
+## 🔧 개발 환경
+
+``` bash
+    # 개발 명령어
+    npm run dev          # 개발 서버
+    npm run build        # 프로덕션 빌드
+    npm run preview      # 빌드 미리보기
+```
+
+환경 변수 (`.env`):
+
 ``` env
-VITE_API_BASE_URL=http://localhost:8080
-VITE_SESSION_TIMEOUT=3600000
-VITE_MAX_FILE_SIZE=10485760
+    VITE_API_BASE_URL=https://your-api-gateway-url
 ```
 
-## 🤝 Contributing
-We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details.
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+## 🤝 기여하기
 
-## 📄 License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-## 🙏 Acknowledgments
-- React team for the amazing framework
-- Spring Boot community for the excellent documentation
-- All contributors who have helped improve this project
+1. Fork → Branch 생성 → 변경사항 커밋 → Push → Pull Request
+2. 자세한 내용: [CONTRIBUTING.md](CONTRIBUTING.md)
 
-**Made with ❤️ by the CSV2Spring Team**
-Turn your data into applications in seconds!
+## 📄 라이센스
+
+MIT License - [LICENSE](LICENSE) 참조
+**CSV2Spring Team ❤️**
+_데이터에서 애플리케이션까지, 단 몇 분이면 충분합니다!_ 🚀
