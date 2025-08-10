@@ -17,6 +17,7 @@ CSV 파일을 업로드하면 **Amazon Bedrock AI**가 완전한 **Spring Boot �
 ## 🏗️ 시스템 아키텍처
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Roboto, sans-serif", "fontSize": "14px", "primaryColor": "#fff3e0", "primaryTextColor": "#212529", "primaryBorderColor": "#ff6b6b", "lineColor": "#6c757d", "secondaryColor": "#f8f9fa", "tertiaryColor": "#fffef9", "background": "#ffffff", "mainBkg": "#fffef9", "secondBkg": "#f8f9fa", "tertiaryBkg": "#ffffff"}}}%%
 graph TB
     User[👤 사용자] --> Browser[🌐 React Frontend]
     Browser --> APIGateway[🔗 AWS API Gateway]
@@ -32,33 +33,49 @@ graph TB
     
     ProjectGenerator -.-> |비동기 처리| ProjectGenerator
     
-    classDef aws fill:#ff9900,stroke:#232f3e,stroke-width:2px,color:#fff
-    classDef frontend fill:#61dafb,stroke:#20232a,stroke-width:2px
-    classDef ai fill:#ff6b6b,stroke:#c92a2a,stroke-width:2px,color:#fff
+    classDef userClass fill:#ff6b6b,stroke:#ee5a5a,stroke-width:3px,color:#ffffff
+    classDef frontendClass fill:#4ecdc4,stroke:#339af0,stroke-width:2px,color:#ffffff
+    classDef lambdaClass fill:#51cf66,stroke:#2d8f3f,stroke-width:2px,color:#ffffff
+    classDef awsClass fill:#339af0,stroke:#1971c2,stroke-width:2px,color:#ffffff
+    classDef aiClass fill:#ff6b6b,stroke:#ee5a5a,stroke-width:2px,color:#ffffff
     
-    class APIGateway,DynamoDB,S3Files,S3Projects,SessionHandler,FileHandler,ProjectGenerator aws
-    class Browser frontend
-    class BedrockAI ai
+    class User userClass
+    class Browser frontendClass
+    class SessionHandler,FileHandler,ProjectGenerator lambdaClass
+    class APIGateway,DynamoDB,S3Files,S3Projects awsClass
+    class BedrockAI aiClass
 ```
 
 ### 📊 작동 과정
 ``` mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Roboto, sans-serif", "fontSize": "14px", "primaryColor": "#fffef9", "primaryTextColor": "#212529", "primaryBorderColor": "#ff6b6b", "lineColor": "#4ecdc4", "actorBkg": "#f8f9fa", "actorBorder": "#ff6b6b", "actorTextColor": "#212529", "activationBkgColor": "#fff3e0", "activationBorderColor": "#ff6b6b", "sequenceNumberColor": "#ffffff"}}}%%
 sequenceDiagram
-    participant 사용자
-    participant Frontend
-    participant Lambda
-    participant Bedrock_AI as Bedrock AI
-    participant S3
+    participant User as 👤 사용자
+    participant Frontend as 🌐 Frontend
+    participant Lambda as ⚡ Lambda
+    participant AI as 🤖 Bedrock AI
+    participant S3 as 📦 S3
 
-    사용자->>Frontend: CSV 업로드
-    Frontend->>Lambda: 세션 생성 & 파일 업로드
-    Lambda->>S3: CSV 저장
+    Note over User, S3: CSV2Spring 프로젝트 생성 과정
     
-    Frontend->>Lambda: 프로젝트 생성 요청
-    Lambda->>Bedrock_AI: 코드 생성 요청
-    Bedrock_AI-->>Lambda: Spring Boot 코드
-    Lambda->>S3: ZIP 파일 생성
-    Lambda-->>Frontend: 다운로드 URL 제공
+    User->>+Frontend: 1. CSV 파일 업로드
+    Frontend->>+Lambda: 2. 세션 생성 & 파일 업로드
+    Lambda->>+S3: 3. CSV 파일 저장
+    S3-->>-Lambda: 4. 저장 완료
+    Lambda-->>-Frontend: 5. 업로드 성공
+    
+    Note over Frontend, AI: 프로젝트 생성 단계
+    
+    Frontend->>+Lambda: 6. 프로젝트 생성 요청
+    Lambda->>+AI: 7. 코드 생성 요청
+    Note over AI: Spring Boot 코드 생성 중...
+    AI-->>-Lambda: 8. 완성된 Spring Boot 코드
+    Lambda->>+S3: 9. ZIP 파일 생성 & 저장
+    S3-->>-Lambda: 10. ZIP 저장 완료
+    Lambda-->>-Frontend: 11. 다운로드 URL 제공
+    Frontend-->>-User: 12. 프로젝트 다운로드 준비 완료
+    
+    Note over User: 🎉 완성된 Spring Boot 프로젝트 다운로드!
 ```
 
 ## ✨ 주요 기능
