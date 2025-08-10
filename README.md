@@ -95,16 +95,16 @@ sequenceDiagram
 ## 🚀 빠른 시작
 
 ``` bash
-    # 1. 저장소 복제 및 설치
-    git clone https://github.com/yourusername/csv2spring.git
-    cd csv2spring
-    npm install
-    
-    # 2. 개발 서버 시작
-    npm run dev
-    
-    # 3. 브라우저에서 접속
-    # http://localhost:5173
+# 1. 저장소 복제 및 설치
+git clone https://github.com/yourusername/csv2spring.git
+cd csv2spring
+npm install
+
+# 2. 개발 서버 시작
+npm run dev
+
+# 3. 브라우저에서 접속
+# http://localhost:5173
 ```
 
 ## 📖 사용법
@@ -117,40 +117,39 @@ sequenceDiagram
 🔍 생성되는 프로젝트 구조
 
 ``` 
-    your-project/
-    ├── src/main/java/com/yourcompany/yourproject/
-    │   ├── YourProjectApplication.java    # 메인 애플리케이션
-    │   ├── controller/                    # REST API
-    │   ├── service/                       # 비즈니스 로직
-    │   ├── repository/                    # 데이터 액세스
-    │   └── model/                         # JPA 엔티티
-    ├── src/main/resources/
-    │   └── application.properties         # 설정 파일
-    └── pom.xml                           # Maven 의존성
+your-project/
+├── src/main/java/com/yourcompany/yourproject/
+│   ├── YourProjectApplication.java    # 메인 애플리케이션
+│   ├── controller/                    # REST API
+│   ├── service/                       # 비즈니스 로직
+│   ├── repository/                    # 데이터 액세스
+│   └── model/                         # JPA 엔티티
+├── src/main/resources/
+│   └── application.properties         # 설정 파일
+└── pom.xml                           # Maven 의존성
 ```
 
 ## 🔧 개발 환경
 
 ``` bash
-    # 개발 명령어
-    npm run dev          # 개발 서버
-    npm run build        # 프로덕션 빌드
-    npm run preview      # 빌드 미리보기
+# 개발 명령어
+npm run dev          # 개발 서버
+npm run build        # 프로덕션 빌드
+npm run preview      # 빌드 미리보기
 ```
 
 환경 변수 (`.env`):
 
 ``` env
-    VITE_API_BASE_URL=https://your-api-gateway-url
+VITE_API_BASE_URL=https://your-api-gateway-url
 ```
 
 ## 🤝 기여하기
-
 1. Fork → Branch 생성 → 변경사항 커밋 → Push → Pull Request
 2. 자세한 내용: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## 📄 라이센스
-
 MIT License - [LICENSE](LICENSE) 참조
+
 **CSV2Spring Team ❤️**
 _데이터에서 애플리케이션까지, 단 몇 분이면 충분합니다!_ 🚀
