@@ -17,7 +17,7 @@ CSV 파일을 업로드하면 **Amazon Bedrock AI**가 완전한 **Spring Boot �
 ## 🏗️ 시스템 아키텍처
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Roboto, sans-serif", "fontSize": "14px", "primaryColor": "#fff3e0", "primaryTextColor": "#212529", "primaryBorderColor": "#ff6b6b", "lineColor": "#6c757d", "secondaryColor": "#f8f9fa", "tertiaryColor": "#fffef9", "background": "#ffffff", "mainBkg": "#fffef9", "secondBkg": "#f8f9fa", "tertiaryBkg": "#ffffff"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Roboto, sans-serif", "fontSize": "13px", "primaryColor": "#f8f9fa", "primaryTextColor": "#2c3e50", "primaryBorderColor": "#34495e", "lineColor": "#7f8c8d", "secondaryColor": "#ecf0f1", "tertiaryColor": "#ffffff", "background": "#ffffff", "mainBkg": "#f8f9fa", "secondBkg": "#ecf0f1", "cScale0": "#ecf0f1", "cScale1": "#d5dbdb", "cScale2": "#bdc3c7"}}}%%
 graph TB
     User[👤 사용자] --> Browser[🌐 React Frontend]
     Browser --> APIGateway[🔗 AWS API Gateway]
@@ -33,11 +33,11 @@ graph TB
     
     ProjectGenerator -.-> |비동기 처리| ProjectGenerator
     
-    classDef userClass fill:#ff6b6b,stroke:#ee5a5a,stroke-width:3px,color:#ffffff
-    classDef frontendClass fill:#4ecdc4,stroke:#339af0,stroke-width:2px,color:#ffffff
-    classDef lambdaClass fill:#51cf66,stroke:#2d8f3f,stroke-width:2px,color:#ffffff
-    classDef awsClass fill:#339af0,stroke:#1971c2,stroke-width:2px,color:#ffffff
-    classDef aiClass fill:#ff6b6b,stroke:#ee5a5a,stroke-width:2px,color:#ffffff
+    classDef userClass fill:#3498db,stroke:#2980b9,stroke-width:2px,color:#ffffff
+    classDef frontendClass fill:#2ecc71,stroke:#27ae60,stroke-width:2px,color:#ffffff
+    classDef lambdaClass fill:#f39c12,stroke:#e67e22,stroke-width:2px,color:#ffffff
+    classDef awsClass fill:#9b59b6,stroke:#8e44ad,stroke-width:2px,color:#ffffff
+    classDef aiClass fill:#e74c3c,stroke:#c0392b,stroke-width:2px,color:#ffffff
     
     class User userClass
     class Browser frontendClass
@@ -48,34 +48,40 @@ graph TB
 
 ### 📊 작동 과정
 ``` mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Roboto, sans-serif", "fontSize": "14px", "primaryColor": "#fffef9", "primaryTextColor": "#212529", "primaryBorderColor": "#ff6b6b", "lineColor": "#4ecdc4", "actorBkg": "#f8f9fa", "actorBorder": "#ff6b6b", "actorTextColor": "#212529", "activationBkgColor": "#fff3e0", "activationBorderColor": "#ff6b6b", "sequenceNumberColor": "#ffffff"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Roboto, sans-serif", "fontSize": "13px", "primaryColor": "#ffffff", "primaryTextColor": "#2c3e50", "primaryBorderColor": "#34495e", "lineColor": "#95a5a6", "actorBkg": "#ecf0f1", "actorBorder": "#bdc3c7", "actorTextColor": "#2c3e50", "activationBkgColor": "#e8f4fd", "activationBorderColor": "#3498db", "sequenceNumberColor": "#2c3e50", "signalColor": "#34495e", "signalTextColor": "#2c3e50", "labelBoxBkgColor": "#f8f9fa", "labelBoxBorderColor": "#bdc3c7", "labelTextColor": "#2c3e50", "loopTextColor": "#2c3e50", "noteBorderColor": "#95a5a6", "noteBkgColor": "#f8f9fa", "noteTextColor": "#2c3e50"}}}%%
 sequenceDiagram
     participant User as 👤 사용자
-    participant Frontend as 🌐 Frontend
-    participant Lambda as ⚡ Lambda
+    participant Frontend as 🌐 프론트엔드
+    participant Lambda as ⚡ Lambda 함수
     participant AI as 🤖 Bedrock AI
-    participant S3 as 📦 S3
+    participant S3 as 📦 S3 저장소
 
-    Note over User, S3: CSV2Spring 프로젝트 생성 과정
+    Note over User, S3: CSV2Spring 워크플로우
     
-    User->>+Frontend: 1. CSV 파일 업로드
-    Frontend->>+Lambda: 2. 세션 생성 & 파일 업로드
-    Lambda->>+S3: 3. CSV 파일 저장
-    S3-->>-Lambda: 4. 저장 완료
-    Lambda-->>-Frontend: 5. 업로드 성공
+    User->>+Frontend: CSV 파일 업로드
+    Frontend->>+Lambda: 세션 생성 요청
+    Lambda->>Lambda: 세션 ID 생성
+    Lambda-->>-Frontend: 세션 정보 반환
     
-    Note over Frontend, AI: 프로젝트 생성 단계
+    Frontend->>+Lambda: 파일 업로드 요청
+    Lambda->>+S3: CSV 파일 저장
+    S3-->>-Lambda: 저장 완료 확인
+    Lambda-->>-Frontend: 업로드 성공
     
-    Frontend->>+Lambda: 6. 프로젝트 생성 요청
-    Lambda->>+AI: 7. 코드 생성 요청
-    Note over AI: Spring Boot 코드 생성 중...
-    AI-->>-Lambda: 8. 완성된 Spring Boot 코드
-    Lambda->>+S3: 9. ZIP 파일 생성 & 저장
-    S3-->>-Lambda: 10. ZIP 저장 완료
-    Lambda-->>-Frontend: 11. 다운로드 URL 제공
-    Frontend-->>-User: 12. 프로젝트 다운로드 준비 완료
+    rect rgb(248, 249, 250)
+        Note over Frontend, AI: 프로젝트 생성 단계
+        Frontend->>+Lambda: 프로젝트 생성 요청
+        Lambda->>+AI: Spring Boot 코드 생성 요청
+        AI->>AI: CSV 분석 및 코드 생성
+        AI-->>-Lambda: 생성된 프로젝트 코드
+        Lambda->>+S3: ZIP 파일 생성 및 저장
+        S3-->>-Lambda: ZIP 저장 완료
+        Lambda-->>-Frontend: 다운로드 URL 제공
+    end
     
-    Note over User: 🎉 완성된 Spring Boot 프로젝트 다운로드!
+    Frontend-->>User: 프로젝트 다운로드 준비 완료
+    
+    Note over User: 완성된 Spring Boot 프로젝트
 ```
 
 ## ✨ 주요 기능
