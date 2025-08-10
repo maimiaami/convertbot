@@ -14,24 +14,23 @@
 
 CSV 파일을 업로드하면 **Amazon Bedrock AI**가 완전한 **Spring Boot 프로젝트**를 자동 생성합니다. MVC 아키텍처, RESTful API, JPA 엔티티까지 모든 것이 포함됩니다.
 
-## 🏗️ 시스템 아키텍처
-
+## 🏗️ 서비스 아키텍처
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Roboto, sans-serif", "fontSize": "11px", "primaryColor": "#f8f9fa", "primaryTextColor": "#2c3e50", "primaryBorderColor": "#34495e", "lineColor": "#7f8c8d", "secondaryColor": "#ecf0f1", "tertiaryColor": "#ffffff", "background": "#ffffff", "mainBkg": "#f8f9fa", "secondBkg": "#ecf0f1", "cScale0": "#ecf0f1", "cScale1": "#d5dbdb", "cScale2": "#bdc3c7"}}}%%
 graph TB
-    User[사용자] --> Browser[React Frontend]
-    Browser --> APIGateway[API Gateway]
+    User[사용자] --> Browser[React<br/>Frontend]
+    Browser --> APIGateway[API<br/>Gateway]
     
-    APIGateway --> SessionHandler[Session Handler]
-    APIGateway --> FileHandler[File Handler]
-    APIGateway --> ProjectGenerator[Project Generator]
+    APIGateway --> SessionHandler[Session<br/>Handler]
+    APIGateway --> FileHandler[File<br/>Handler]
+    APIGateway --> ProjectGenerator[Project<br/>Generator]
     
     SessionHandler --> DynamoDB[DynamoDB<br/>세션 관리]
     FileHandler --> S3Files[S3<br/>CSV 파일]
     ProjectGenerator --> BedrockAI[Bedrock AI<br/>코드 생성]
     ProjectGenerator --> S3Projects[S3<br/>프로젝트 ZIP]
     
-    ProjectGenerator -.-> |비동기 처리| ProjectGenerator
+    ProjectGenerator -.-> |비동기<br/>처리| ProjectGenerator
         
     class User userClass
     class Browser frontendClass
@@ -40,42 +39,42 @@ graph TB
     class BedrockAI aiClass
 ```
 
-### 📊 작동 과정
+## 📊 시퀀스 다이어그램
 ``` mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Roboto, sans-serif", "fontSize": "12px", "primaryColor": "#ffffff", "primaryTextColor": "#2c3e50", "primaryBorderColor": "#34495e", "lineColor": "#95a5a6", "actorBkg": "#ecf0f1", "actorBorder": "#bdc3c7", "actorTextColor": "#2c3e50", "activationBkgColor": "#e8f4fd", "activationBorderColor": "#3498db", "sequenceNumberColor": "#2c3e50", "signalColor": "#34495e", "signalTextColor": "#2c3e50", "labelBoxBkgColor": "#f8f9fa", "labelBoxBorderColor": "#bdc3c7", "labelTextColor": "#2c3e50", "loopTextColor": "#2c3e50", "noteBorderColor": "#95a5a6", "noteBkgColor": "#f8f9fa", "noteTextColor": "#2c3e50"}}}%%
 sequenceDiagram
     participant User as 사용자
-    participant Frontend as 프론트엔드
-    participant Lambda as Lambda 함수
-    participant AI as Bedrock AI
-    participant S3 as S3 저장소
+    participant Frontend as 프론트<br/>엔드
+    participant Lambda as Lambda<br/>함수
+    participant AI as Bedrock<br/>AI
+    participant S3 as S3<br/>저장소
 
     Note over User, S3: CSV2Spring 워크플로우
     
-    User->>+Frontend: CSV 파일 업로드
-    Frontend->>+Lambda: 세션 생성 요청
-    Lambda->>Lambda: 세션 ID 생성
-    Lambda-->>-Frontend: 세션 정보 반환
+    User->>+Frontend: CSV 파일<br/>업로드
+    Frontend->>+Lambda: 세션 생성<br/>요청
+    Lambda->>Lambda: 세션 ID<br/>생성
+    Lambda-->>-Frontend: 세션 정보<br/>반환
     
-    Frontend->>+Lambda: 파일 업로드 요청
-    Lambda->>+S3: CSV 파일 저장
-    S3-->>-Lambda: 저장 완료 확인
-    Lambda-->>-Frontend: 업로드 성공
+    Frontend->>+Lambda: 파일 업로드<br/>요청
+    Lambda->>+S3: CSV 파일<br/>저장
+    S3-->>-Lambda: 저장 완료<br/>확인
+    Lambda-->>-Frontend: 업로드<br/>성공
     
     rect rgb(248, 249, 250)
         Note over Frontend, AI: 프로젝트 생성 단계
-        Frontend->>+Lambda: 프로젝트 생성 요청
-        Lambda->>+AI: Spring Boot 코드 생성 요청
-        AI->>AI: CSV 분석 및 코드 생성
-        AI-->>-Lambda: 생성된 프로젝트 코드
-        Lambda->>+S3: ZIP 파일 생성 및 저장
-        S3-->>-Lambda: ZIP 저장 완료
-        Lambda-->>-Frontend: 다운로드 URL 제공
+        Frontend->>+Lambda: 프로젝트<br/>생성 요청
+        Lambda->>+AI: Spring Boot<br/>코드 생성 요청
+        AI->>AI: CSV 분석 및<br/>코드 생성
+        AI-->>-Lambda: 생성된<br/>프로젝트 코드
+        Lambda->>+S3: ZIP 파일<br/>생성 및 저장
+        S3-->>-Lambda: ZIP 저장<br/>완료
+        Lambda-->>-Frontend: 다운로드<br/>URL 제공
     end
     
-    Frontend-->>User: 프로젝트 다운로드 준비 완료
+    Frontend-->>User: 프로젝트 다운로드<br/>준비 완료
     
-    Note over User: 완성된 Spring Boot 프로젝트
+    Note over User: 완성된 Spring Boot<br/>프로젝트
 ```
 
 ## ✨ 주요 기능
