@@ -19,17 +19,17 @@ CSV 파일을 업로드하면 **Amazon Bedrock AI**가 완전한 **Spring Boot �
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Roboto, sans-serif", "fontSize": "13px", "primaryColor": "#f8f9fa", "primaryTextColor": "#2c3e50", "primaryBorderColor": "#34495e", "lineColor": "#7f8c8d", "secondaryColor": "#ecf0f1", "tertiaryColor": "#ffffff", "background": "#ffffff", "mainBkg": "#f8f9fa", "secondBkg": "#ecf0f1", "cScale0": "#ecf0f1", "cScale1": "#d5dbdb", "cScale2": "#bdc3c7"}}}%%
 graph TB
-    User[👤 사용자] --> Browser[🌐 React Frontend]
-    Browser --> APIGateway[🔗 AWS API Gateway]
+    User[👤 사용자] --> Browser[React Frontend]
+    Browser --> APIGateway[API Gateway]
     
-    APIGateway --> SessionHandler[⚡ Session Handler]
-    APIGateway --> FileHandler[⚡ File Handler]
-    APIGateway --> ProjectGenerator[⚡ Project Generator]
+    APIGateway --> SessionHandler[Session Handler]
+    APIGateway --> FileHandler[File Handler]
+    APIGateway --> ProjectGenerator[Project Generator Handler]
     
-    SessionHandler --> DynamoDB[🗄️ DynamoDB<br/>세션 관리]
-    FileHandler --> S3Files[📦 S3<br/>CSV 파일]
-    ProjectGenerator --> BedrockAI[🤖 Bedrock AI<br/>코드 생성]
-    ProjectGenerator --> S3Projects[📦 S3<br/>프로젝트 ZIP]
+    SessionHandler --> DynamoDB[DynamoDB<br/>세션 관리]
+    FileHandler --> S3Files[S3<br/>CSV 파일]
+    ProjectGenerator --> BedrockAI[Bedrock AI<br/>코드 생성]
+    ProjectGenerator --> S3Projects[S3<br/>프로젝트 ZIP]
     
     ProjectGenerator -.-> |비동기 처리| ProjectGenerator
         
@@ -44,11 +44,11 @@ graph TB
 ``` mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Roboto, sans-serif", "fontSize": "13px", "primaryColor": "#ffffff", "primaryTextColor": "#2c3e50", "primaryBorderColor": "#34495e", "lineColor": "#95a5a6", "actorBkg": "#ecf0f1", "actorBorder": "#bdc3c7", "actorTextColor": "#2c3e50", "activationBkgColor": "#e8f4fd", "activationBorderColor": "#3498db", "sequenceNumberColor": "#2c3e50", "signalColor": "#34495e", "signalTextColor": "#2c3e50", "labelBoxBkgColor": "#f8f9fa", "labelBoxBorderColor": "#bdc3c7", "labelTextColor": "#2c3e50", "loopTextColor": "#2c3e50", "noteBorderColor": "#95a5a6", "noteBkgColor": "#f8f9fa", "noteTextColor": "#2c3e50"}}}%%
 sequenceDiagram
-    participant User as 👤 사용자
-    participant Frontend as 🌐 프론트엔드
-    participant Lambda as ⚡ Lambda 함수
-    participant AI as 🤖 Bedrock AI
-    participant S3 as 📦 S3 저장소
+    participant User as 사용자
+    participant Frontend as 프론트엔드
+    participant Lambda as Lambda 함수
+    participant AI as Bedrock AI
+    participant S3 as S3 저장소
 
     Note over User, S3: CSV2Spring 워크플로우
     
