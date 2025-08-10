@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSession } from '../hooks/useSession';
 import { useFileUpload } from '../hooks/useFileUpload';
 import { apiClient } from '../services/api';
@@ -15,127 +15,160 @@ interface MainContentProps {
   sessionId?: string;
 }
 
+interface ProjectData {
+  name: string;
+  springBootVersion: string;
+  description: string;
+  group: string;
+  artifact: string;
+  projectStructure?: string;
+}
+
+const DEFAULT_PROJECT_DATA: ProjectData = {
+  name: 'demo',
+  springBootVersion: '4.0.0 (SNAPSHOT)',
+  description: 'Demo project for Spring Boot',
+  group: 'com.example',
+  artifact: 'demo'
+};
+
 const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
   const [projectState, setProjectState] = useState<ProjectState>('setup');
-  const [name, setName] = useState('demo');
-  const [springBootVersion, setSpringBootVersion] = useState('4.0.0 (SNAPSHOT)');
-  const [description, setDescription] = useState('Demo project for Spring Boot');
-  const [group, setGroup] = useState('com.example');
-  const [artifact, setArtifact] = useState('demo');
-  const [projectStructure, setProjectStructure] = useState<string>('');
-  const [downloadUrl, setDownloadUrl] = useState<string>('');
-  const [errorMessage, setErrorMessage] = useState<string>('');
+  const [projectData, setProjectData] = useState<ProjectData>(DEFAULT_PROJECT_DATA);
+  const [projectStructure, setProjectStructure] = useState('');
+  const [downloadUrl, setDownloadUrl] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
   const [isStateLoaded, setIsStateLoaded] = useState(false);
 
   const { session, isLoading: isSessionLoading } = useSession(sessionId);
-  const { uploadedFiles, isUploading, isLoadingFiles, uploadFile, deleteFile, loadFiles, resetFiles } = useFileUpload();
+  const { 
+    uploadedFiles, 
+    isUploading, 
+    isLoadingFiles, 
+    uploadFile, 
+    deleteFile, 
+    loadFiles, 
+    resetFiles 
+  } = useFileUpload();
   const { addPopup } = usePopup();
 
-  const packageName = React.useMemo(() => {
-    if (!group.trim() || !artifact.trim()) {
-      return '';
-    }
+  const packageName = useMemo(() => {
+    const { group, artifact } = projectData;
+    if (!group.trim() || !artifact.trim()) return '';
+    
     const cleanGroup = group.trim().toLowerCase();
     const cleanArtifact = artifact.trim().toLowerCase().replace(/[^a-zA-Z0-9]/g, '');
     return `${cleanGroup}.${cleanArtifact}`;
-  }, [group, artifact]);
+  }, [projectData.group, projectData.artifact]);
 
-  const showPopup = (message: string, type: 'error' | 'warning' | 'info' = 'error') => {
+  const showPopup = useCallback((message: string, type: 'error' | 'warning' | 'info' = 'error') => {
     addPopup(message, type);
-  };
+  }, [addPopup]);
 
-  const updateSessionState = async (newState: ProjectState, projectData?: {
-    name: string;
-    springBootVersion: string;
-    description: string;
-    group: string;
-    artifact: string;
-    projectStructure?: string;
-  }) => {
+  const updateProjectData = useCallback((updates: Partial<ProjectData>) => {
+    setProjectData(prev => ({ ...prev, ...updates }));
+  }, []);
+
+  const clearPolling = useCallback(() => {
+    if (session?.id) {
+      apiClient.stopPolling(session.id);
+    }
+  }, [session?.id]);
+
+  const updateSessionState = useCallback(async (newState: ProjectState, data?: ProjectData) => {
     if (!session?.id) return;
 
+    const updateData = data || projectData;
+    
     try {
-      const updateData = projectData || {
-        name,
-        springBootVersion,
-        description,
-        group,
-        artifact,
-        projectStructure
-      };
-
       await apiClient.updateSessionState(session.id, {
         projectState: newState,
         projectData: updateData
       });
-
-      console.log('[MainContent] Session state updated:', newState);
     } catch (error: unknown) {
       console.error('[MainContent] Failed to update session state:', error);
       showPopup('Failed to update session state.', 'warning');
     }
-  };
+  }, [session?.id, projectData, showPopup]);
 
-  const handleNewProject = () => {
+  const resetToDefaultState = useCallback(() => {
+    clearPolling();
     setProjectState('setup');
     setProjectStructure('');
     setDownloadUrl('');
     setErrorMessage('');
-    
+    setProjectData(DEFAULT_PROJECT_DATA);
     resetFiles();
-    
-    setName('demo');
-    setSpringBootVersion('4.0.0 (SNAPSHOT)');
-    setDescription('Demo project for Spring Boot');
-    setGroup('com.example');
-    setArtifact('demo');
-    
+  }, [clearPolling, resetFiles]);
+
+  const handleNewProject = useCallback(() => {
+    resetToDefaultState();
     showPopup('Starting new project.', 'info');
-  };
+  }, [resetToDefaultState, showPopup]);
 
-  useEffect(() => {
-    if (session?.id && !isStateLoaded) {
-      console.log('[MainContent] Session ready, loading session state and files:', session.id);
+  const validateProjectSettings = useCallback((): string[] => {
+    const errors: string[] = [];
 
-      if (session.projectState) {
-        console.log('[MainContent] Restoring project state:', session.projectState);
-        setProjectState(session.projectState);
-
-        if (session.projectData) {
-          setName(session.projectData.name);
-          setSpringBootVersion(session.projectData.springBootVersion);
-          setDescription(session.projectData.description);
-          setGroup(session.projectData.group);
-          setArtifact(session.projectData.artifact);
-          if (session.projectData.projectStructure) {
-            setProjectStructure(session.projectData.projectStructure);
-          }
-        }
-
-        if (session.projectState === 'failed') {
-          setErrorMessage('Previous project generation failed.');
-        } else if (session.projectState === 'generating') {
-          console.log('[MainContent] Restored generating state, polling will start');
-        }
-      }
-
-      setIsStateLoaded(true);
-      loadFiles(session.id).catch(err => {
-        console.error('[MainContent] Failed to load files:', getErrorMessage(err));
-      });
-    } else if (!session?.id) {
-      resetFiles();
-      setIsStateLoaded(false);
-      setProjectState('setup');
+    if (uploadedFiles.length === 0) {
+      errors.push('Please upload at least 1 CSV file.');
     }
-  }, [session?.id, session?.projectState, session?.projectData, isStateLoaded, loadFiles, resetFiles]);
 
-  const handleGenerate = async () => {
-    console.log('[MainContent] Generate button clicked, running validation...');
+    const { name, springBootVersion, description, group, artifact } = projectData;
 
+    if (!name.trim()) errors.push('Please enter project Name.');
+    if (!springBootVersion.trim()) errors.push('Please select Spring Boot version.');
+    if (!description.trim()) errors.push('Please enter project Description.');
+
+    if (!group.trim()) {
+      errors.push('Please enter Group ID.');
+    } else if (!/^[a-z0-9]+(\.+[a-z0-9]+)*$/.test(group.trim())) {
+      errors.push('Group ID can only contain lowercase letters, numbers, and dots. (e.g., com.example)');
+    }
+
+    if (!artifact.trim()) {
+      errors.push('Please enter Artifact ID.');
+    } else if (!/^[a-z0-9-]+$/.test(artifact.trim())) {
+      errors.push('Artifact ID can only contain lowercase letters, numbers, and hyphens. (e.g., demo-project)');
+    }
+
+    if (!packageName.trim()) {
+      errors.push('Package Name was not generated. Please check Group and Artifact.');
+    }
+
+    return errors;
+  }, [uploadedFiles.length, projectData, packageName]);
+
+  const generateProjectStructure = useCallback((): string => {
+    const { name, artifact } = projectData;
+    const packagePath = packageName.replace(/\./g, '/');
+    const appClassName = name.charAt(0).toUpperCase() + name.slice(1);
+
+    return `${artifact}/
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   │   └── ${packagePath}/
+│   │   │       ├── ${appClassName}Application.java
+│   │   │       ├── controller/
+│   │   │       ├── service/
+│   │   │       ├── repository/
+│   │   │       └── model/
+│   │   └── resources/
+│   │       ├── application.properties
+│   │       ├── static/
+│   │       └── templates/
+│   └── test/
+│       └── java/
+│           └── ${packagePath}/
+│               └── ${appClassName}ApplicationTests.java
+├── pom.xml
+├── .gitignore
+└── README.md`;
+  }, [projectData, packageName]);
+
+  const handleGenerate = useCallback(async () => {
     const validationErrors = validateProjectSettings();
     if (validationErrors.length > 0) {
-      console.log('[MainContent] Validation failed:', validationErrors);
       showPopup(validationErrors[0], 'warning');
       return;
     }
@@ -146,44 +179,25 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
     }
 
     try {
-      console.log('[MainContent] Starting project generation...');
-      
+      clearPolling();
       setErrorMessage('');
       
-      await updateSessionState('generating', {
-        name,
-        springBootVersion,
-        description,
-        group,
-        artifact
-      });
-      
+      await updateSessionState('generating', projectData);
       setProjectState('generating');
-      
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      const response = await apiClient.generateProject(session.id);
-      console.log('[MainContent] Project generation request sent:', response);
 
-      if (response.status === 'generating') {
-        showPopup('Project generation started. Please wait...', 'info');
-      } else if (response.status === 'completed' && response.downloadUrl) {
+      const result = await apiClient.generateProjectAndWait(session.id);
+
+      if (result.status === 'completed' && result.downloadUrl) {
         setProjectState('completed');
-        setDownloadUrl(response.downloadUrl);
+        setDownloadUrl(result.downloadUrl);
         setProjectStructure(generateProjectStructure());
         showPopup('Project generation completed!', 'info');
-      } else if (response.status === 'failed') {
-        const errorMsg = response.message || "Project generation request failed immediately.";
-        setErrorMessage(errorMsg);
-        setProjectState('failed');
-        showPopup('Project generation failed.', 'error');
-      } else {
-        const errorMsg = "Project generation request responded with unexpected state.";
+      } else if (result.status === 'failed') {
+        const errorMsg = result.error || 'Project generation failed.';
         setErrorMessage(errorMsg);
         setProjectState('failed');
         showPopup('Project generation failed.', 'error');
       }
-
     } catch (error: unknown) {
       console.error('[MainContent] Project generation failed:', error);
       const errorMsg = `Error occurred during project generation: ${getErrorMessage(error)}`;
@@ -191,64 +205,17 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
       setProjectState('failed');
       showPopup(`Project generation failed: ${getErrorMessage(error)}`, 'error');
     }
-  };
+  }, [
+    validateProjectSettings,
+    session?.id,
+    projectData,
+    clearPolling,
+    updateSessionState,
+    generateProjectStructure,
+    showPopup
+  ]);
 
-  useEffect(() => {
-    if (!session?.id || projectState !== 'generating') return;
-
-    const pollProjectStatus = async () => {
-      try {
-        console.log('[MainContent] Polling project generation status...');
-        const sessionData = await apiClient.validateSession(session.id);
-        
-        if (sessionData.projectState !== 'generating') {
-          console.log('[MainContent] Project generation completed:', sessionData.projectState);
-          
-          if (sessionData.projectState === 'completed' && sessionData.downloadUrl) {
-            setProjectState('completed');
-            setDownloadUrl(sessionData.downloadUrl);
-            setProjectStructure(generateProjectStructure());
-            showPopup('Project generation completed!', 'info');
-          } else if (sessionData.projectState === 'failed') {
-            const errorMsg = "Server reported project generation failure. Please check CSV file format and project settings.";
-            setErrorMessage(errorMsg);
-            setProjectState('failed');
-            showPopup('Project generation failed.', 'error');
-          } else if (sessionData.projectState === 'setup') {
-            const errorMsg = "Project generation was cancelled. Please try again.";
-            setErrorMessage(errorMsg);
-            setProjectState('failed');
-            showPopup('Project generation was cancelled.', 'error');
-          } else {
-            const errorMsg = `Unexpected project state: ${sessionData.projectState}`;
-            setErrorMessage(errorMsg);
-            setProjectState('failed');
-            showPopup('Project state error occurred.', 'error');
-          }
-        }
-      } catch (error) {
-        console.error('[MainContent] Failed to poll project status:', getErrorMessage(error));
-        setErrorMessage(`Error occurred while checking project status: ${getErrorMessage(error)}`);
-        setProjectState('failed');
-        showPopup('Error occurred while checking project status.', 'error');
-      }
-    };
-
-    const firstPollTimeout = setTimeout(() => {
-      pollProjectStatus();
-      const pollInterval = setInterval(pollProjectStatus, 5000);
-      
-      return () => {
-        clearInterval(pollInterval);
-      };
-    }, 3000);
-
-    return () => {
-      clearTimeout(firstPollTimeout);
-    };
-  }, [session?.id, projectState]);
-
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!session?.id) {
       showPopup('Session is not ready. Please try again in a moment.', 'error');
       return;
@@ -287,9 +254,9 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
     }
 
     event.target.value = '';
-  };
+  }, [session, projectState, uploadedFiles.length, uploadFile, showPopup]);
 
-  const handleRemoveFile = async (indexToRemove: number) => {
+  const handleRemoveFile = useCallback(async (indexToRemove: number) => {
     if (!session?.id) {
       showPopup('Session is not ready.', 'error');
       return;
@@ -313,99 +280,82 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
       console.error('Delete error:', error);
       showPopup(`Failed to delete file: ${getErrorMessage(error)}`, 'error');
     }
-  };
+  }, [session?.id, projectState, uploadedFiles, deleteFile, showPopup]);
 
-  const validateProjectSettings = (): string[] => {
-    const errors: string[] = [];
-
-    if (uploadedFiles.length === 0) {
-      errors.push('Please upload at least 1 CSV file.');
-    }
-
-    if (!name.trim()) {
-      errors.push('Please enter project Name.');
-    }
-
-    if (!springBootVersion.trim()) {
-      errors.push('Please select Spring Boot version.');
-    }
-
-    if (!description.trim()) {
-      errors.push('Please enter project Description.');
-    }
-
-    if (!group.trim()) {
-      errors.push('Please enter Group ID.');
-    } else if (!/^[a-z0-9]+(\.+[a-z0-9]+)*$/.test(group.trim())) {
-      errors.push('Group ID can only contain lowercase letters, numbers, and dots. (e.g., com.example)');
-    }
-
-    if (!artifact.trim()) {
-      errors.push('Please enter Artifact ID.');
-    } else if (!/^[a-z0-9-]+$/.test(artifact.trim())) {
-      errors.push('Artifact ID can only contain lowercase letters, numbers, and hyphens. (e.g., demo-project)');
-    }
-
-    if (!packageName.trim()) {
-      errors.push('Package Name was not generated. Please check Group and Artifact.');
-    }
-
-    return errors;
-  };
-
-  const generateProjectStructure = (): string => {
-    const packagePath = packageName.replace(/\./g, '/');
-
-    return `${artifact}/
-├── src/
-│   ├── main/
-│   │   ├── java/
-│   │   │   └── ${packagePath}/
-│   │   │       ├── ${name.charAt(0).toUpperCase() + name.slice(1)}Application.java
-│   │   │       ├── controller/
-│   │   │       ├── service/
-│   │   │       ├── repository/
-│   │   │       └── model/
-│   │   └── resources/
-│   │       ├── application.properties
-│   │       ├── static/
-│   │       └── templates/
-│   └── test/
-│       └── java/
-│           └── ${packagePath}/
-│               └── ${name.charAt(0).toUpperCase() + name.slice(1)}ApplicationTests.java
-├── pom.xml
-├── .gitignore
-└── README.md`;
-  };
-
-  const handleDownload = () => {
-    if (downloadUrl) {
-      console.log('[MainContent] Downloading project from:', downloadUrl);
-      
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      
-      try {
-        const urlObj = new URL(downloadUrl);
-        const pathParts = urlObj.pathname.split('/');
-        const filename = pathParts[pathParts.length - 1] || `${artifact}-project.zip`;
-        link.download = filename;
-      } catch {
-        link.download = `${artifact}-project.zip`;
-      }
-      
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      
-      showPopup('Starting project download.', 'info');
-    } else {
+  const handleDownload = useCallback(() => {
+    if (!downloadUrl) {
       showPopup('Download URL is not ready.', 'error');
+      return;
     }
-  };
+
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+
+    try {
+      const urlObj = new URL(downloadUrl);
+      const pathParts = urlObj.pathname.split('/');
+      const filename = pathParts[pathParts.length - 1] || `${projectData.artifact}-project.zip`;
+      link.download = filename;
+    } catch {
+      link.download = `${projectData.artifact}-project.zip`;
+    }
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    showPopup('Starting project download.', 'info');
+  }, [downloadUrl, projectData.artifact, showPopup]);
+
+  useEffect(() => {
+    return () => {
+      apiClient.stopAllPolling();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!session?.id || isStateLoaded) return;
+
+    const loadSessionState = () => {
+      if (session.projectState) {
+        setProjectState(session.projectState);
+
+        if (session.projectData) {
+          setProjectData(session.projectData);
+          if (session.projectData.projectStructure) {
+            setProjectStructure(session.projectData.projectStructure);
+          }
+        }
+
+        if (session.projectState === 'failed') {
+          setErrorMessage('Previous project generation failed.');
+        }
+      }
+
+      setIsStateLoaded(true);
+      loadFiles(session.id).catch(err => {
+        console.error('[MainContent] Failed to load files:', getErrorMessage(err));
+      });
+    };
+
+    loadSessionState();
+  }, [session?.id, session?.projectState, session?.projectData, isStateLoaded, loadFiles]);
+
+  useEffect(() => {
+    if (!session?.id) {
+      resetFiles();
+      setIsStateLoaded(false);
+      setProjectState('setup');
+    }
+  }, [session?.id, resetFiles]);
+
+  useEffect(() => {
+    if (session?.id && projectState !== 'generating') {
+      clearPolling();
+    }
+  }, [session?.id, projectState, clearPolling]);
 
   if (isSessionLoading || !isStateLoaded) {
     return (
@@ -418,49 +368,56 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
     );
   }
 
-  return (
-    <div className="main-content">
-      {projectState === 'setup' && (
-        <ProjectSetup
-          uploadedFiles={uploadedFiles}
-          onFileUpload={handleFileUpload}
-          onRemoveFile={handleRemoveFile}
-          name={name}
-          setName={setName}
-          springBootVersion={springBootVersion}
-          setSpringBootVersion={setSpringBootVersion}
-          description={description}
-          setDescription={setDescription}
-          packageName={packageName}
-          group={group}
-          setGroup={setGroup}
-          artifact={artifact}
-          setArtifact={setArtifact}
-          onGenerate={handleGenerate}
-          isGenerating={false}
-          isUploading={isUploading || isLoadingFiles}
-        />
-      )}
+  const renderContent = () => {
+    switch (projectState) {
+      case 'setup':
+        return (
+          <ProjectSetup
+            uploadedFiles={uploadedFiles}
+            onFileUpload={handleFileUpload}
+            onRemoveFile={handleRemoveFile}
+            name={projectData.name}
+            setName={(name) => updateProjectData({ name })}
+            springBootVersion={projectData.springBootVersion}
+            setSpringBootVersion={(springBootVersion) => updateProjectData({ springBootVersion })}
+            description={projectData.description}
+            setDescription={(description) => updateProjectData({ description })}
+            packageName={packageName}
+            group={projectData.group}
+            setGroup={(group) => updateProjectData({ group })}
+            artifact={projectData.artifact}
+            setArtifact={(artifact) => updateProjectData({ artifact })}
+            onGenerate={handleGenerate}
+            isGenerating={false}
+            isUploading={isUploading || isLoadingFiles}
+          />
+        );
 
-      {projectState === 'generating' && (
-        <GeneratingState />
-      )}
+      case 'generating':
+        return <GeneratingState />;
 
-      {projectState === 'completed' && (
-        <ProjectResult
-          projectStructure={projectStructure || generateProjectStructure()}
-          onDownload={handleDownload}
-        />
-      )}
+      case 'completed':
+        return (
+          <ProjectResult
+            projectStructure={projectStructure || generateProjectStructure()}
+            onDownload={handleDownload}
+          />
+        );
 
-      {projectState === 'failed' && (
-        <ProjectError
-          errorMessage={errorMessage}
-          onNewProject={handleNewProject}
-        />
-      )}
-    </div>
-  );
+      case 'failed':
+        return (
+          <ProjectError
+            errorMessage={errorMessage}
+            onNewProject={handleNewProject}
+          />
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  return <div className="main-content">{renderContent()}</div>;
 };
 
 export default MainContent;

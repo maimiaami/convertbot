@@ -1,41 +1,91 @@
+/* Footer 컴포넌트 전용 스타일 */
+
 .footer {
-  background-color: #FFFDF8;
-  padding: 1.5rem 1rem;
+  --footer-bg: #FFFDF8;
+  --footer-text-color: #8b7355;
+  --plane-color: #4ecdc4;
+  --plane-size: 1.5rem;
+  --plane-size-mobile: 1.3rem;
+
+  background-color: var(--footer-bg);
+  padding: var(--spacing-xl) var(--spacing-md);
   text-align: center;
   position: relative;
+  margin-top: auto;
 }
 
 .footer-container {
-  width: 90%; /* 화면의 90% 사용 */
-  max-width: none; /* max-width 제한 제거 */
+  width: 90%;
+  max-width: none;
   margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
+  gap: var(--spacing-md);
+  transition: var(--transition);
 }
 
 .footer-decoration {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .plane-icon {
-  font-size: 1.5rem;
+  font-size: var(--plane-size);
   transform: rotate(-10deg);
   animation: fly 3s ease-in-out infinite;
-  color: #4ecdc4;
+  color: var(--plane-color);
+  transition: var(--transition);
+  cursor: pointer;
+  display: inline-block;
+}
+
+.plane-icon:hover {
+  color: var(--primary-color);
+  transform: rotate(-10deg) scale(1.2);
+  animation-duration: 1s;
 }
 
 .footer-text {
-  font-size: 1rem;
-  color: #8b7355;
+  font-size: var(--font-base);
+  color: var(--footer-text-color);
   margin: 0;
-  font-weight: 500;
-  width: 100%; /* 전체 너비 사용 */
-  max-width: none; /* max-width 제한 제거 */
+  font-weight: var(--font-medium);
+  width: 100%;
+  max-width: none;
+  transition: var(--transition);
+  opacity: 0.9;
 }
 
+.footer-text:hover {
+  opacity: 1;
+  color: var(--text-primary);
+}
+
+/* 추가 장식 요소들 */
+.footer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 2px;
+  background: linear-gradient(90deg,
+  transparent 0%,
+  var(--plane-color) 50%,
+  transparent 100%
+  );
+  opacity: 0.6;
+}
+
+.footer-container:hover::before {
+  opacity: 1;
+  width: 100px;
+}
+
+/* 애니메이션 정의 */
 @keyframes fly {
   0%, 100% {
     transform: rotate(-10deg) translateY(0px);
@@ -45,6 +95,33 @@
   }
 }
 
+@keyframes flyFast {
+  0%, 100% {
+    transform: rotate(-10deg) translateY(0px) translateX(0px);
+  }
+  25% {
+    transform: rotate(-10deg) translateY(-4px) translateX(2px);
+  }
+  75% {
+    transform: rotate(-10deg) translateY(-12px) translateX(-2px);
+  }
+}
+
+/* 인터랙션 효과 */
+@media (hover: hover) {
+  .footer:hover .plane-icon {
+    animation-name: flyFast;
+    animation-duration: 0.8s;
+  }
+
+  .footer:hover::before {
+    width: 100px;
+    opacity: 1;
+    transition: var(--transition-slow);
+  }
+}
+
+/* 반응형 디자인 */
 @media (max-width: 1024px) {
   .footer-container {
     width: 95%;
@@ -53,26 +130,185 @@
 
 @media (max-width: 768px) {
   .footer {
-    padding: 1rem;
+    padding: var(--spacing-lg) var(--spacing-md);
   }
 
   .footer-container {
     width: 98%;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--spacing-sm);
   }
 
   .footer-text {
-    font-size: 0.9rem;
+    font-size: var(--font-sm);
+    text-align: center;
   }
 
   .plane-icon {
-    font-size: 1.3rem;
+    font-size: var(--plane-size-mobile);
+  }
+
+  .footer::before {
+    width: 40px;
   }
 }
 
 @media (max-width: 480px) {
+  .footer {
+    padding: var(--spacing-md) var(--spacing-sm);
+  }
+
   .footer-container {
     width: 100%;
+    gap: var(--spacing-xs);
+  }
+
+  .footer-text {
+    font-size: var(--font-xs);
+    line-height: 1.4;
+  }
+
+  .plane-icon {
+    font-size: calc(var(--plane-size-mobile) * 0.9);
+  }
+
+  .footer::before {
+    width: 30px;
+    height: 1px;
+  }
+}
+
+/* 다크 모드 대응 */
+@media (prefers-color-scheme: dark) {
+  .footer {
+    --footer-bg: var(--background-dark);
+    --footer-text-color: var(--text-secondary);
+  }
+
+  .footer::before {
+    background: linear-gradient(90deg,
+    transparent 0%,
+    var(--text-light) 50%,
+    transparent 100%
+    );
+  }
+}
+
+/* 고대비 모드 지원 */
+@media (prefers-contrast: more) {
+  .footer {
+    border-top: 1px solid var(--text-primary);
+  }
+
+  .plane-icon {
+    filter: contrast(2);
+  }
+
+  .footer-text {
+    font-weight: var(--font-semibold);
+  }
+
+  .footer::before {
+    background: var(--text-primary);
+    opacity: 1;
+  }
+}
+
+/* 애니메이션 감소 모드 */
+@media (prefers-reduced-motion: reduce) {
+  .plane-icon {
+    animation: none !important;
+    transform: rotate(-10deg) !important;
+  }
+
+  .plane-icon:hover {
+    transform: rotate(-10deg) !important;
+  }
+
+  .footer-container,
+  .footer-text,
+  .footer::before {
+    transition: none !important;
+  }
+}
+
+/* 포커스 관리 */
+.plane-icon:focus {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+  border-radius: var(--border-radius-sm);
+}
+
+/* 프린트 스타일 */
+@media print {
+  .footer {
+    background: white !important;
+    padding: var(--spacing-sm) 0;
+    border-top: 1px solid #ccc;
+    position: relative;
+    margin-top: var(--spacing-lg);
+  }
+
+  .footer::before {
+    display: none;
+  }
+
+  .plane-icon {
+    display: none;
+  }
+
+  .footer-text {
+    color: #666 !important;
+    font-size: var(--font-xs) !important;
+    font-weight: var(--font-normal) !important;
+  }
+
+  .footer-container {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* 추가 시각적 효과 */
+.footer-container::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+  transparent 0%,
+  var(--border-light) 20%,
+  var(--border-light) 80%,
+  transparent 100%
+  );
+  opacity: 0.5;
+}
+
+/* sticky footer 지원 */
+.footer.sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-sticky);
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.footer.sticky::before {
+  box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* 작은 화면에서의 컴팩트 모드 */
+@media (max-height: 600px) and (max-width: 768px) {
+  .footer {
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+
+  .footer-text {
+    font-size: var(--font-xs);
+  }
+
+  .plane-icon {
+    font-size: 1rem;
   }
 }

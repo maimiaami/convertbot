@@ -1,13 +1,21 @@
+/* Header 컴포넌트 전용 스타일 */
+
 .header {
-  background-color: #FFFDF8;
-  padding: 2rem 1rem;
+  --header-bg: #FFFDF8;
+  --header-title-color: #1a202c;
+  --header-subtitle-color: #8b7355;
+  --diamond-size: 50px;
+  --diamond-size-mobile: 40px;
+
+  background-color: var(--header-bg);
+  padding: var(--spacing-2xl) var(--spacing-md);
   text-align: center;
   position: relative;
 }
 
 .header-container {
-  width: 90%; /* 화면의 90% 사용 */
-  max-width: none; /* max-width 제한 제거 */
+  width: 90%;
+  max-width: none;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -15,26 +23,35 @@
   position: relative;
 }
 
-.header-icon {
+/* 헤더 장식 요소들 */
+.header-icon,
+.header-decoration {
   position: absolute;
-  left: 0;
   top: 50%;
   transform: translateY(-50%);
+}
+
+.header-icon {
+  left: 0;
 }
 
 .header-decoration {
-  position: absolute;
   right: 0;
-  top: 50%;
-  transform: translateY(-50%);
 }
 
+/* 다이아몬드 아이콘 공통 스타일 */
 .diamond-icon {
-  width: 50px;
-  height: 50px;
+  width: var(--diamond-size);
+  height: var(--diamond-size);
   transform: rotate(45deg);
   position: relative;
-  border-radius: 12px;
+  border-radius: var(--border-radius-lg);
+  transition: var(--transition);
+}
+
+.diamond-icon:hover {
+  transform: rotate(45deg) scale(1.1);
+  transition: var(--transition-bounce);
 }
 
 .diamond-icon.pink {
@@ -52,56 +69,77 @@
   position: absolute;
   top: -15px;
   right: -15px;
-  font-size: 16px;
+  font-size: var(--font-base);
   transform: rotate(-45deg);
+  animation: pulse 2s infinite;
 }
 
+/* 헤더 콘텐츠 */
 .header-content {
   text-align: center;
-  width: 100%; /* 전체 너비 사용 */
-  max-width: none; /* max-width 제한 제거 */
+  width: 100%;
+  max-width: none;
 }
 
 .main-title {
-  font-size: 3.8rem;
-  font-weight: 800;
-  color: #1a202c;
-  margin: 0 0 0.5rem 0;
+  font-size: var(--font-4xl);
+  font-weight: var(--font-extrabold);
+  color: var(--header-title-color);
+  margin: 0 0 var(--spacing-sm) 0;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   letter-spacing: -0.04em;
+  line-height: 1.1;
+  transition: var(--transition);
+}
+
+.main-title:hover {
+  transform: translateY(-2px);
+  text-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
 .subtitle-container {
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
-  margin-top: 0.5rem;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-sm);
 }
 
 .subtitle {
-  font-size: 1rem;
-  color: #8b7355;
+  font-size: var(--font-base);
+  color: var(--header-subtitle-color);
   margin: 0;
-  font-weight: 400;
+  font-weight: var(--font-normal);
   line-height: 1.4;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  opacity: 0.9;
+  transition: var(--transition);
 }
 
+.subtitle:hover {
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+/* 반응형 디자인 */
 @media (max-width: 1024px) {
   .header-container {
     width: 95%;
+  }
+
+  .main-title {
+    font-size: calc(var(--font-4xl) * 0.9);
   }
 }
 
 @media (max-width: 768px) {
   .header {
-    padding: 1.5rem 1rem;
+    padding: var(--spacing-xl) var(--spacing-md);
   }
 
   .header-container {
     width: 98%;
     flex-direction: column;
-    gap: 1rem;
+    gap: var(--spacing-md);
   }
 
   .header-icon,
@@ -111,29 +149,139 @@
   }
 
   .main-title {
-    font-size: 2.5rem;
+    font-size: var(--font-3xl);
+    margin-bottom: var(--spacing-xs);
   }
 
   .subtitle {
-    font-size: 0.9rem;
+    font-size: var(--font-sm);
   }
 
   .diamond-icon {
-    width: 40px;
-    height: 40px;
+    width: var(--diamond-size-mobile);
+    height: var(--diamond-size-mobile);
+  }
+
+  .diamond-icon::before {
+    top: -12px;
+    right: -12px;
+    font-size: var(--font-sm);
+  }
+
+  /* 모바일에서 다이아몬드들을 가로로 배치 */
+  .header-container {
+    flex-direction: column;
+    gap: var(--spacing-lg);
+  }
+
+  .header-icons-row {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 200px;
   }
 }
 
 @media (max-width: 480px) {
+  .header {
+    padding: var(--spacing-lg) var(--spacing-sm);
+  }
+
   .header-container {
     width: 100%;
   }
-  
+
   .main-title {
-    font-size: 2rem;
+    font-size: var(--font-2xl);
+    letter-spacing: -0.02em;
   }
 
   .subtitle {
-    font-size: 0.8rem;
+    font-size: var(--font-xs);
+    line-height: 1.3;
+  }
+
+  .diamond-icon {
+    width: calc(var(--diamond-size-mobile) * 0.8);
+    height: calc(var(--diamond-size-mobile) * 0.8);
+  }
+
+  .diamond-icon::before {
+    top: -10px;
+    right: -10px;
+    font-size: var(--font-xs);
+  }
+}
+
+/* 추가 인터랙션 효과 */
+@media (hover: hover) {
+  .header:hover .diamond-icon {
+    animation: bounce 1s ease-in-out;
+  }
+
+  .header:hover .main-title {
+    color: var(--primary-color);
+  }
+}
+
+/* 다크 모드 대응 준비 */
+@media (prefers-color-scheme: dark) {
+  .header {
+    --header-bg: var(--background-dark);
+    --header-title-color: var(--text-light);
+    --header-subtitle-color: var(--text-secondary);
+  }
+}
+
+/* 고대비 모드 지원 */
+@media (prefers-contrast: more) {
+  .diamond-icon.pink,
+  .diamond-icon.green {
+    border: 2px solid var(--text-primary);
+    box-shadow: none;
+  }
+
+  .main-title {
+    text-shadow: none;
+    border-bottom: 2px solid var(--header-title-color);
+  }
+}
+
+/* 애니메이션 감소 모드 */
+@media (prefers-reduced-motion: reduce) {
+  .diamond-icon,
+  .main-title,
+  .subtitle {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .diamond-icon:hover,
+  .main-title:hover,
+  .subtitle:hover {
+    transform: none !important;
+  }
+}
+
+/* 프린트 스타일 */
+@media print {
+  .header {
+    background: white !important;
+    padding: var(--spacing-md) 0;
+    box-shadow: none;
+  }
+
+  .diamond-icon {
+    display: none;
+  }
+
+  .main-title {
+    color: black !important;
+    font-size: var(--font-2xl) !important;
+  }
+
+  .subtitle {
+    color: #666 !important;
+    font-size: var(--font-sm) !important;
   }
 }
