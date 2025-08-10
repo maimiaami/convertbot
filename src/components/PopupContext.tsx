@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useReducer } from 'react';
-import type { ReactNode } from 'react'; // type-only import로 변경
+import type { ReactNode } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 
 interface PopupData {
@@ -21,9 +21,9 @@ interface PopupContextType {
 }
 
 type PopupAction =
-    | { type: 'ADD_POPUP'; payload: PopupData }
-    | { type: 'REMOVE_POPUP'; payload: string }
-    | { type: 'CLEAR_POPUPS' };
+  | { type: 'ADD_POPUP'; payload: PopupData }
+  | { type: 'REMOVE_POPUP'; payload: string }
+  | { type: 'CLEAR_POPUPS' };
 
 const initialState: PopupState = {
   popups: []
@@ -75,18 +75,17 @@ export const PopupProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   return (
-      <PopupContext.Provider value={{
-        popups: state.popups,
-        addPopup,
-        removePopup,
-        clearPopups
-      }}>
-        {children}
-      </PopupContext.Provider>
+    <PopupContext.Provider value={{
+      popups: state.popups,
+      addPopup,
+      removePopup,
+      clearPopups
+    }}>
+      {children}
+    </PopupContext.Provider>
   );
 };
 
-// usePopup hook을 별도 파일로 분리하거나 // eslint-disable-next-line 사용
 // eslint-disable-next-line react-refresh/only-export-components
 export const usePopup = () => {
   const context = useContext(PopupContext);

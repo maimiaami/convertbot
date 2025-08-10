@@ -1,13 +1,10 @@
 import React, { useState } from 'react';
-import type { FileInfo } from '../services/api'; // 🆕 추가
+import type { FileInfo } from '../services/api';
 
 interface ProjectSetupProps {
-  // File upload props
-  uploadedFiles: FileInfo[]; // 🔄 File[] → FileInfo[] 변경
+  uploadedFiles: FileInfo[];
   onFileUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onRemoveFile: (index: number) => void;
-
-  // 나머지 props는 그대로...
   name: string;
   setName: (value: string) => void;
   springBootVersion: string;
@@ -33,25 +30,24 @@ const Tooltip: React.FC<TooltipProps> = ({ content, children }) => {
   const [isVisible, setIsVisible] = useState(false);
 
   return (
-      <div
-          className="tooltip-container"
-          onMouseEnter={() => setIsVisible(true)}
-          onMouseLeave={() => setIsVisible(false)}
-      >
-        {children}
-        {isVisible && (
-            <div className="tooltip">
-              <div
-                  className="tooltip-content"
-                  dangerouslySetInnerHTML={{ __html: content }}
-              />
-            </div>
-        )}
-      </div>
+    <div
+      className="tooltip-container"
+      onMouseEnter={() => setIsVisible(true)}
+      onMouseLeave={() => setIsVisible(false)}
+    >
+      {children}
+      {isVisible && (
+        <div className="tooltip">
+          <div
+            className="tooltip-content"
+            dangerouslySetInnerHTML={{ __html: content }}
+          />
+        </div>
+      )}
+    </div>
   );
 };
 
-// 컴포넌트 내부에서 파일 사용 부분도 수정
 const ProjectSetup: React.FC<ProjectSetupProps> = ({
   uploadedFiles,
   onFileUpload,
@@ -76,77 +72,75 @@ const ProjectSetup: React.FC<ProjectSetupProps> = ({
     name: `
       <div class="tooltip-header">Name</div>
       <ul class="tooltip-list">
-        <li>프로젝트의 <strong>이름</strong>입니다</li>
-        <li>IDE에서 표시되는 프로젝트명으로 사용됩니다</li>
-        <li>예: "My Spring Boot App", "E-commerce API"</li>
+        <li>This is the <strong>project name</strong></li>
+        <li>Used as the display name in your IDE</li>
+        <li>Examples: "My Spring Boot App", "E-commerce API"</li>
       </ul>
     `,
     springBoot: `
       <div class="tooltip-header">Spring Boot</div>
       <ul class="tooltip-list">
-        <li>사용할 <strong>Spring Boot 버전</strong>을 선택하는 필드입니다</li>
-        <li>안정적인 릴리스 버전(GA)이나 스냅샷/마일스톤 버전 중 선택할 수 있습니다</li>
-        <li>예: "3.2.0", "3.1.5"</li>
+        <li>Select the <strong>Spring Boot version</strong> to use</li>
+        <li>Choose between stable release versions (GA) or snapshot/milestone versions</li>
+        <li>Examples: "3.2.0", "3.1.5"</li>
       </ul>
     `,
     description: `
       <div class="tooltip-header">Description</div>
       <ul class="tooltip-list">
-        <li>프로젝트에 대한 <strong>간단한 설명</strong>입니다</li>
-        <li><code>pom.xml</code>(Maven) 또는 <code>build.gradle</code>(Gradle)의 description 필드에 사용됩니다</li>
-        <li>예: "Demo project for Spring Boot"</li>
+        <li>A <strong>brief description</strong> of your project</li>
+        <li>Used in the description field of <code>pom.xml</code> (Maven) or <code>build.gradle</code> (Gradle)</li>
+        <li>Example: "Demo project for Spring Boot"</li>
       </ul>
     `,
     packageName: `
       <div class="tooltip-header">Package name</div>
       <ul class="tooltip-list">
-        <li>생성될 Java 패키지의 <strong>루트 패키지명</strong>입니다</li>
-        <li>Group ID와 Artifact ID를 조합하여 <strong>자동 생성</strong>됩니다</li>
-        <li>예: <code>com.example.myapp</code></li>
-        <li><em>이 값은 수정할 수 없으며 자동으로 계산됩니다</em></li>
+        <li>The <strong>root package name</strong> for generated Java classes</li>
+        <li><strong>Automatically generated</strong> by combining Group ID and Artifact ID</li>
+        <li>Example: <code>com.example.myapp</code></li>
+        <li><em>This value cannot be modified and is automatically calculated</em></li>
       </ul>
     `,
     group: `
       <div class="tooltip-header">Group</div>
       <ul class="tooltip-list">
-        <li>Maven/Gradle의 <strong>Group ID</strong>입니다</li>
-        <li>일반적으로 회사나 조직의 도메인을 역순으로 작성합니다</li>
-        <li>패키지 네이밍의 기준이 되며, 프로젝트의 조직적 소속을 나타냅니다</li>
-        <li>예: <code>com.company</code>, <code>org.springframework</code></li>
+        <li>The Maven/Gradle <strong>Group ID</strong></li>
+        <li>Typically written as your company or organization domain in reverse order</li>
+        <li>Forms the basis for package naming and indicates organizational ownership</li>
+        <li>Examples: <code>com.company</code>, <code>org.springframework</code></li>
       </ul>
     `,
     artifact: `
       <div class="tooltip-header">Artifact</div>
       <ul class="tooltip-list">
-        <li>Maven/Gradle의 <strong>Artifact ID</strong>입니다</li>
-        <li>프로젝트의 <strong>고유 식별자</strong>로, JAR/WAR 파일명의 기준이 됩니다</li>
-        <li>일반적으로 프로젝트명을 kebab-case나 lowercase로 작성합니다</li>
-        <li>예: <code>my-spring-app</code>, <code>ecommerce-api</code></li>
+        <li>The Maven/Gradle <strong>Artifact ID</strong></li>
+        <li>A <strong>unique identifier</strong> for your project, used as the basis for JAR/WAR file names</li>
+        <li>Typically written in kebab-case or lowercase</li>
+        <li>Examples: <code>my-spring-app</code>, <code>ecommerce-api</code></li>
       </ul>
     `
   };
 
-  // 파일 표시 부분에서 fileInfo 사용
   return (
     <>
-      {/* Upload and Generate Section */}
       <div className="top-section">
         <div className="upload-section">
           <div className={`upload-area ${uploadedFiles.length > 0 ? 'has-file' : ''}`}>
             <input
-                type="file"
-                accept=".csv"
-                multiple
-                onChange={onFileUpload}
-                className="file-input"
-                id="csv-upload"
+              type="file"
+              accept=".csv"
+              multiple
+              onChange={onFileUpload}
+              className="file-input"
+              id="csv-upload"
             />
             <label htmlFor="csv-upload" className="upload-label">
               <div className="upload-icon">📁</div>
               <span>
                 {uploadedFiles.length > 0
-                    ? `${uploadedFiles.length}개 CSV 파일 선택됨`
-                    : 'CSV 파일 업로드 (최대 20개)'
+                  ? `${uploadedFiles.length} CSV files selected`
+                  : 'Upload CSV files (max 20)'
                 }
               </span>
             </label>
@@ -154,31 +148,29 @@ const ProjectSetup: React.FC<ProjectSetupProps> = ({
         </div>
 
         <button
-            className="generate-btn"
-            onClick={onGenerate}
-            disabled={uploadedFiles.length === 0 || isGenerating || isUploading}
+          className="generate-btn"
+          onClick={onGenerate}
+          disabled={uploadedFiles.length === 0 || isGenerating || isUploading}
         >
-          {isUploading ? '업로드중...' : isGenerating ? '생성중...' : 'Generate Project'}
+          {isUploading ? 'Uploading...' : isGenerating ? 'Generating...' : 'Generate Project'}
         </button>
       </div>
 
-      {/* 기존 코드... */}
-      
       {uploadedFiles.length > 0 && (
         <div className="uploaded-files-section">
-          <h3>업로드된 CSV 파일들 ({uploadedFiles.length}/20)</h3>
+          <h3>Uploaded CSV Files ({uploadedFiles.length}/20)</h3>
           <div className="files-list">
-            {uploadedFiles.map((fileInfo, index) => ( // 🔄 file → fileInfo
+            {uploadedFiles.map((fileInfo, index) => (
               <div key={index} className="file-item">
                 <div className="file-info">
                   <span className="file-icon">📄</span>
-                  <span className="file-name">{fileInfo.filename}</span> {/* 🔄 file.name → fileInfo.filename */}
-                  <span className="file-size">({(fileInfo.size / 1024).toFixed(1)} KB)</span> {/* 🔄 file.size → fileInfo.size */}
+                  <span className="file-name">{fileInfo.filename}</span>
+                  <span className="file-size">({(fileInfo.size / 1024).toFixed(1)} KB)</span>
                 </div>
                 <button
-                    className="remove-file-btn"
-                    onClick={() => onRemoveFile(index)}
-                    title="파일 제거"
+                  className="remove-file-btn"
+                  onClick={() => onRemoveFile(index)}
+                  title="Remove file"
                 >
                   ✕
                 </button>
@@ -187,13 +179,11 @@ const ProjectSetup: React.FC<ProjectSetupProps> = ({
           </div>
         </div>
       )}
-      
-      {/* Project Configuration */}
+
       <div className="project-config-section">
         <div className="metadata-section">
           <h3>Project Metadata</h3>
           <div className="metadata-grid">
-            {/* First Row: Name / Spring Boot */}
             <div className="metadata-row-pair">
               <div className="metadata-row">
                 <Tooltip content={tooltipContents.name}>
@@ -213,7 +203,6 @@ const ProjectSetup: React.FC<ProjectSetupProps> = ({
               </div>
             </div>
 
-            {/* Second Row: Description / Package name */}
             <div className="metadata-row-pair">
               <div className="metadata-row">
                 <Tooltip content={tooltipContents.description}>
@@ -226,16 +215,15 @@ const ProjectSetup: React.FC<ProjectSetupProps> = ({
                   <label>Package name:</label>
                 </Tooltip>
                 <input
-                    type="text"
-                    value={packageName}
-                    disabled
-                    className="disabled-input"
-                    placeholder="자동 생성됨 (Group + Artifact)"
+                  type="text"
+                  value={packageName}
+                  disabled
+                  className="disabled-input"
+                  placeholder="Auto-generated (Group + Artifact)"
                 />
               </div>
             </div>
 
-            {/* Third Row: Group / Artifact */}
             <div className="metadata-row-pair">
               <div className="metadata-row">
                 <Tooltip content={tooltipContents.group}>

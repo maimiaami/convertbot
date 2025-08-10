@@ -92,7 +92,7 @@
 /* 업로드된 파일 섹션 */
 .uploaded-files-section {
   margin-bottom: var(--spacing-2xl);
-  padding: var(--spacing-xl);
+  padding: var(--spacing-lg); /* xl → lg로 패딩 감소 */
   background: var(--background-white);
   border-radius: var(--border-radius-xl);
   box-shadow: var(--shadow-sm);
@@ -100,35 +100,39 @@
 }
 
 .uploaded-files-section h3 {
-  margin-bottom: var(--spacing-lg);
+  margin-bottom: var(--spacing-md); /* lg → md로 간격 감소 */
   color: var(--text-primary);
   font-weight: 600;
-  font-size: 1.2rem;
+  font-size: 1.1rem; /* 1.2rem → 1.1rem로 크기 감소 */
 }
 
 .files-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); /* 그리드로 변경하여 공간 활용 */
-  gap: var(--spacing-sm);
-  max-height: 300px;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); /* 400px → 350px로 최소 너비 감소 */
+  gap: var(--spacing-xs); /* sm → xs로 간격 감소 */
+  max-height: 250px; /* 300px → 250px로 높이 감소 */
   overflow-y: auto;
+  overflow-x: hidden; /* 가로 스크롤바 숨기기 */
+  padding-right: 4px; /* 스크롤바 공간 확보 */
 }
 
 .file-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--spacing-md);
+  padding: var(--spacing-sm); /* md → sm으로 패딩 감소 */
   background: var(--background-gray);
   border-radius: var(--border-radius);
   border: 1px solid var(--border-light);
   transition: var(--transition);
+  overflow: hidden; /* 내용 넘침 방지 */
+  min-height: 48px; /* 최소 높이 설정으로 레이아웃 안정화 */
 }
 
 .file-item:hover {
   background: rgba(255, 107, 107, 0.05);
   border-color: var(--primary-color);
-  transform: translateX(4px);
+  /* transform 제거하여 움직임 방지 */
 }
 
 .file-info {
@@ -136,41 +140,73 @@
   align-items: center;
   gap: var(--spacing-sm);
   flex: 1;
+  overflow: hidden; /* 내용 넘침 방지 */
+  min-width: 0; /* flex 아이템이 줄어들 수 있도록 */
 }
 
 .file-icon {
-  font-size: 1.2rem;
+  font-size: 1.1rem; /* 1.2rem → 1.1rem로 아이콘 크기 감소 */
+  flex-shrink: 0; /* 아이콘 크기 고정 */
 }
 
 .file-name {
   font-weight: 500;
   color: var(--text-primary);
+  font-size: 0.9rem; /* 폰트 크기 감소 */
+  white-space: nowrap; /* 줄바꿈 방지 */
+  overflow: hidden; /* 넘침 숨기기 */
+  text-overflow: ellipsis; /* 생략 표시 */
+  flex-shrink: 1; /* 필요시 줄어들기 가능 */
 }
 
 .file-size {
   color: var(--text-muted);
-  font-size: 0.9rem;
-  margin-left: var(--spacing-sm);
+  font-size: 0.8rem; /* 0.9rem → 0.8rem로 크기 감소 */
+  margin-left: var(--spacing-xs); /* sm → xs로 간격 감소 */
+  flex-shrink: 0; /* 크기 고정 */
+  white-space: nowrap; /* 줄바꿈 방지 */
 }
 
 .remove-file-btn {
   background: rgba(255, 107, 107, 0.1);
   color: var(--primary-color);
-  padding: 0.5rem;
+  padding: 0.6rem; /* 0.5rem → 0.6rem으로 증가 */
   border-radius: 50%;
-  width: 32px;
-  height: 32px;
+  width: 36px; /* 32px → 36px로 증가 */
+  height: 36px; /* 32px → 36px로 증가 */
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
+  font-size: 1.1rem; /* 폰트 크기 증가 */
   transition: var(--transition);
+  flex-shrink: 0; /* 크기 고정 */
+  cursor: pointer;
 }
 
 .remove-file-btn:hover {
   background: var(--primary-color);
   color: var(--text-light);
   transform: scale(1.1);
+}
+
+/* 스크롤바 스타일링 (Webkit 브라우저용) */
+.files-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.files-list::-webkit-scrollbar-track {
+  background: var(--background-gray);
+  border-radius: 3px;
+}
+
+.files-list::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 3px;
+}
+
+.files-list::-webkit-scrollbar-thumb:hover {
+  background: var(--primary-color);
 }
 
 /* 생성 버튼 - 높이를 업로드 영역과 맞춤 */
