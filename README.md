@@ -87,9 +87,9 @@ sequenceDiagram
 
 ## 🛠️ 기술 스택
 
-**프론트엔드**: React 19.1.0, TypeScript 5.8.3, Vite 7.0.4
-**백엔드**: AWS Lambda, API Gateway, DynamoDB, S3, Bedrock AI
-**생성 결과**: Spring Boot, Maven, JPA, H2 Database
+- **프론트엔드**: React 19.1.0, TypeScript 5.8.3, Vite 7.0.4
+- **백엔드**: AWS Lambda, API Gateway, DynamoDB, S3, Bedrock AI
+- **생성 결과**: Spring Boot, Maven, JPA, H2 Database
 
 ## 🚀 빠른 시작
 
