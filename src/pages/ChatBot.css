@@ -1,0 +1,378 @@
+:root {
+  --background-color: #f8f9fa;
+  --app-container-bg: #ffffff;
+  --user-message-bg: #e3f2fd;
+  --model-message-bg: #e8f5e9;
+  --text-color: #202124;
+  --input-bg: #f1f3f4;
+  --input-border: #dee2e6;
+  --button-color: #a6cde0;
+  --button-hover-color: #92b8cb;
+  --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  font-family: var(--font-family);
+  background-color: var(--background-color);
+  color: var(--text-color);
+}
+
+#root {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  padding: 16px;
+}
+
+.app-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 800px;
+  height: 100%;
+  max-height: 90vh;
+  background-color: var(--app-container-bg);
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--input-border);
+  background-color: var(--app-container-bg);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-title svg {
+  width: 28px;
+  height: 28px;
+  color: var(--button-color);
+}
+
+header h1 {
+  font-size: 1.4em;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.header-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background-color: transparent;
+  border: none;
+  border-radius: 50%;
+  color: #5f6368;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.header-button:hover:not(:disabled) {
+  background-color: var(--input-bg);
+}
+
+.header-button.danger:hover:not(:disabled) {
+    color: #d93025;
+    background-color: #fce8e6;
+}
+
+.header-button:disabled {
+  color: #cccccc;
+  background-color: transparent;
+  cursor: not-allowed;
+}
+
+.header-button svg {
+  width: 22px;
+  height: 22px;
+}
+
+
+.chat-history {
+  flex-grow: 1;
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.message {
+  display: flex;
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.message.user {
+  background-color: var(--user-message-bg);
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+}
+
+.message.model {
+  background-color: var(--model-message-bg);
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+}
+
+.chat-input-area {
+  padding: 16px;
+  border-top: 1px solid var(--input-border);
+  background-color: var(--app-container-bg);
+}
+
+.image-preview-container {
+    position: relative;
+    display: inline-block;
+    margin-bottom: 8px;
+}
+
+.image-preview {
+    width: 70px;
+    height: 70px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid var(--input-border);
+}
+
+.remove-image-button {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: rgba(0,0,0,0.6);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 2px;
+}
+
+.input-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.input-wrapper {
+    position: relative;
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+}
+
+.chat-input {
+  width: 100%;
+  padding: 12px 40px 12px 12px;
+  border: 1px solid var(--input-border);
+  border-radius: 20px;
+  background-color: var(--input-bg);
+  font-size: 1em;
+  resize: none;
+}
+
+.chat-input:focus {
+  outline: none;
+  border-color: var(--button-color);
+  box-shadow: 0 0 0 2px rgba(166, 205, 224, 0.5);
+}
+
+.clear-button {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    color: #5f6368;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    transition: background-color 0.2s;
+}
+
+.clear-button:hover {
+    background-color: #e0e0e0;
+}
+
+.clear-button svg {
+    width: 16px;
+    height: 16px;
+}
+
+.icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background-color: var(--button-color);
+  border: none;
+  border-radius: 50%;
+  color: white;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  flex-shrink: 0;
+}
+
+.icon-button:hover:not(:disabled) {
+  background-color: var(--button-hover-color);
+}
+
+.icon-button:disabled {
+  background-color: #cccccc;
+  cursor: not-allowed;
+}
+
+.icon-button svg {
+  width: 24px;
+  height: 24px;
+}
+
+.loading-indicator {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 10px 14px;
+}
+
+.loading-indicator .dot {
+    width: 8px;
+    height: 8px;
+    background-color: #999;
+    border-radius: 50%;
+    animation: bounce 1.4s infinite ease-in-out both;
+}
+
+.loading-indicator .dot:nth-of-type(1) { animation-delay: -0.32s; }
+.loading-indicator .dot:nth-of-type(2) { animation-delay: -0.16s; }
+
+@keyframes bounce {
+  0%, 80%, 100% { transform: scale(0); }
+  40% { transform: scale(1.0); }
+}
+
+/* Modal Styles */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.4);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  backdrop-filter: blur(2px);
+}
+
+.modal-content {
+  background-color: var(--app-container-bg);
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+  width: 90%;
+  max-width: 400px;
+  text-align: center;
+}
+
+.modal-content h2 {
+  margin-top: 0;
+  margin-bottom: 12px;
+  color: var(--text-color);
+  font-size: 1.25em;
+  font-weight: 600;
+}
+
+.modal-message {
+  margin-bottom: 24px;
+  line-height: 1.6;
+  color: #5f6368;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.modal-button {
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  font-size: 0.95em;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.modal-button.cancel {
+  background-color: transparent;
+  color: #5f6368;
+  border-color: var(--input-border);
+}
+
+.modal-button.cancel:hover {
+  background-color: var(--input-bg);
+}
+
+.modal-button.confirm {
+  background-color: #fce8e6;
+  color: #c53929;
+  border-color: transparent;
+}
+
+.modal-button.confirm:hover {
+  background-color: #f9ddda;
+}
+
+@media (max-width: 600px) {
+    #root {
+        padding: 0;
+    }
+    .app-container {
+        height: 100%;
+        max-height: 100vh;
+        border-radius: 0;
+    }
+}
