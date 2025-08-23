@@ -9,17 +9,8 @@ import { useFileUpload } from '../hooks/useFileUpload';
 import { usePopup } from './../components/PopupContext';
 import { getErrorMessage } from '../types/error';
 import { AppPrefix } from '../config/AppConsts';
+import { apiClient } from '../services/api';
 import './ChatBot.css'
-
-// Helper function to convert file to base64
-const fileToBase64 = (file: File): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => resolve((reader.result as string).split(',')[1]);
-    reader.onerror = (error) => reject(error);
-  });
-};
 
 interface ChatMessage {
   role: 'user' | 'model';
@@ -92,45 +83,98 @@ function ChatBot() {
   }, [chatHistory]);
 
   const handleFileUpload = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
-      if (!session?.id) {
-        showPopup('Session is not ready. Please try again in a moment.', 'error');
-        return;
+    if (!session?.id) {
+      showPopup('Session is not ready. Please try again in a moment.', 'error');
+      return;
+    }
+
+    if (projectState !== 'setup') {
+      showPopup('Cannot add files after project generation has started.', 'warning');
+      return;
+    }
+
+    const files = Array.from(event.target.files || []);
+    const csvFiles = files.filter(file => file.name.toLowerCase().endsWith('.csv'));
+
+    if (csvFiles.length === 0) {
+      showPopup('Only CSV files can be uploaded.', 'warning');
+      return;
+    }
+
+    const totalFiles = uploadedFiles.length + csvFiles.length;
+    if (totalFiles > (session.maxFiles || 20)) {
+      showPopup(
+        `Maximum ${session.maxFiles || 20} files can be uploaded.\nCurrent: ${uploadedFiles.length} files, Adding: ${csvFiles.length} files`,
+        'error'
+      );
+      return;
+    }
+
+    for (const file of csvFiles) {
+      try {
+        await uploadFile(session.id, file);
+        showPopup(`${file.name} file uploaded successfully.`, 'info');
+      } catch (error: unknown) {
+        console.error('Upload error:', error);
+        showPopup(`Failed to upload ${file.name}: ${getErrorMessage(error)}`, 'error');
       }
+    }
+
+    event.target.value = '';
+  }, [session, projectState, uploadedFiles.length, uploadFile, showPopup]);
+
+  const handleRemoveFile = useCallback(async (indexToRemove: number) => {
+    if (!session?.id) {
+      showPopup('Session is not ready.', 'error');
+      return;
+    }
+
+    if (projectState !== 'setup') {
+      showPopup('Cannot delete files after project generation has started.', 'warning');
+      return;
+    }
+
+    const fileToRemove = uploadedFiles[indexToRemove];
+    if (!fileToRemove) {
+      showPopup('File to delete not found.', 'error');
+      return;
+    }
+
+    try {
+      await deleteFile(session.id, fileToRemove.fileId);
+      showPopup(`${fileToRemove.filename} file removed.`, 'info');
+    } catch (error: unknown) {
+      console.error('Delete error:', error);
+      showPopup(`Failed to delete file: ${getErrorMessage(error)}`, 'error');
+    }
+  }, [session?.id, projectState, uploadedFiles, deleteFile, showPopup]);
   
-      if (projectState !== 'setup') {
-        showPopup('Cannot add files after project generation has started.', 'warning');
-        return;
-      }
-  
-      const files = Array.from(event.target.files || []);
-      const csvFiles = files.filter(file => file.name.toLowerCase().endsWith('.csv'));
-  
-      if (csvFiles.length === 0) {
-        showPopup('Only CSV files can be uploaded.', 'warning');
-        return;
-      }
-  
-      const totalFiles = uploadedFiles.length + csvFiles.length;
-      if (totalFiles > (session.maxFiles || 20)) {
-        showPopup(
-          `Maximum ${session.maxFiles || 20} files can be uploaded.\nCurrent: ${uploadedFiles.length} files, Adding: ${csvFiles.length} files`,
-          'error'
-        );
-        return;
-      }
-  
-      for (const file of csvFiles) {
-        try {
-          await uploadFile(session.id, file);
-          showPopup(`${file.name} file uploaded successfully.`, 'info');
-        } catch (error: unknown) {
-          console.error('Upload error:', error);
-          showPopup(`Failed to upload ${file.name}: ${getErrorMessage(error)}`, 'error');
-        }
-      }
-  
-      event.target.value = '';
-    }, [session, projectState, uploadedFiles.length, uploadFile, showPopup]);
+  const handleDownload = useCallback(() => {
+    if (!downloadUrl) {
+      showPopup('Download URL is not ready.', 'error');
+      return;
+    }
+
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+
+    try {
+      const urlObj = new URL(downloadUrl);
+      const pathParts = urlObj.pathname.split('/');
+      const filename = pathParts[pathParts.length - 1] || `${projectData.artifact}-project.zip`;
+      link.download = filename;
+    } catch {
+      link.download = `${projectData.artifact}-project.zip`;
+    }
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    showPopup('Starting project download.', 'info');
+  }, [downloadUrl, projectData.artifact, showPopup]);
 
   const handleSendMessage = async (event: FormEvent) => {
     event.preventDefault();
@@ -239,6 +283,71 @@ function ChatBot() {
     setIsConfirmModalOpen(false);
   };
 
+  const clearPolling = useCallback(() => {
+    if (session?.id) {
+      apiClient.stopPolling(session.id);
+    }
+  }, [session?.id]);
+
+  useEffect(() => {
+    return () => {
+      apiClient.stopAllPolling();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!session?.id || isStateLoaded) return;
+
+    const loadSessionState = () => {
+      if (session.projectState) {
+        setProjectState(session.projectState);
+
+        if (session.projectData) {
+          setProjectData(session.projectData);
+          if (session.projectData.projectStructure) {
+            setProjectStructure(session.projectData.projectStructure);
+          }
+        }
+
+        if (session.projectState === 'failed') {
+          setErrorMessage('Previous project generation failed.');
+        }
+      }
+
+      setIsStateLoaded(true);
+      loadFiles(session.id).catch(err => {
+        console.error('[MainContent] Failed to load files:', getErrorMessage(err));
+      });
+    };
+
+    loadSessionState();
+  }, [session?.id, session?.projectState, session?.projectData, isStateLoaded, loadFiles]);
+
+  useEffect(() => {
+    if (!session?.id) {
+      resetFiles();
+      setIsStateLoaded(false);
+      setProjectState('setup');
+    }
+  }, [session?.id, resetFiles]);
+
+  useEffect(() => {
+    if (session?.id && projectState !== 'generating') {
+      clearPolling();
+    }
+  }, [session?.id, projectState, clearPolling]);
+
+  if (isSessionLoading || !isStateLoaded) {
+    return (
+      <div className="main-content">
+        <div className="loading-container">
+          <div className="loading-spinner"></div>
+          <p>Preparing session...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="app-container">
       <header>
@@ -290,21 +399,32 @@ function ChatBot() {
         )}
       </div>
       <div className="chat-input-area">
-        {uploadedImage && (
-            <div className="image-preview-container">
-                <img src={`data:image/jpeg;base64,${uploadedImage}`} alt="Uploaded preview" className="image-preview" />
-                <button 
-                    onClick={() => {
-                        setUploadedImage(null);
-                        if(fileInputRef.current) fileInputRef.current.value = '';
-                    }} 
-                    className="remove-image-button"
-                    aria-label="Remove image"
-                >
-                    &times;
-                </button>
+        {
+          /* Image preview section */
+          uploadedFiles.length > 0 && (
+            <div className='files-preview'>
+              <h5>Uploaded CSV Files ({uploadedFiles.length}/20)</h5>
+              <div className="files-list" style={{display: 'flex', gap: '8px', flexDirection: 'row', overflowX: 'auto', paddingBottom: '8px'}}>
+                {uploadedFiles.map((fileInfo, index) => (
+                  <div key={index} className="file-item" style={{display:'flex', flex: '0 0 auto'}}>
+                    <div className="file-info">
+                      <span className="file-icon">📄</span>
+                      <span className="file-name">{fileInfo.filename}</span>
+                      <span className="file-size">({(fileInfo.size / 1024).toFixed(1)} KB)</span>
+                    </div>
+                    <button
+                      className="remove-file-btn-2"
+                      onClick={() => handleRemoveFile(index)}
+                      title="Remove file"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
-        )}
+          )
+        }
         <form className="input-form" onSubmit={handleSendMessage}>
           <button 
             type="button" 
@@ -364,8 +484,9 @@ function ChatBot() {
             </p>
             <div className="modal-actions">
               <button onClick={cancelNewSession} className="modal-button cancel">
+              Cancel 
               </button>
-                Cancel
+                
               <button onClick={confirmNewSession} className="modal-button confirm">
                 Confirm
               </button>
