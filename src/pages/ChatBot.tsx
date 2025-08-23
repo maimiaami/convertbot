@@ -2,7 +2,13 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import { useEffect, useState, useRef, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, useCallback, useRef, type ChangeEvent, type FormEvent } from 'react';
+import type { ProjectState } from '../types/session';
+import { useSession } from '../hooks/useSession';
+import { useFileUpload } from '../hooks/useFileUpload';
+import { usePopup } from './../components/PopupContext';
+import { getErrorMessage } from '../types/error';
+import { AppPrefix } from '../config/AppConsts';
 import './ChatBot.css'
 
 // Helper function to convert file to base64
@@ -20,7 +26,28 @@ interface ChatMessage {
   parts: { text: string }[];
 }
 
+interface ProjectData {
+  name: string;
+  springBootVersion: string;
+  description: string;
+  group: string;
+  artifact: string;
+  projectStructure?: string;
+}
+
+const DEFAULT_PROJECT_DATA: ProjectData = {
+  name: 'demo',
+  springBootVersion: '4.0.0 (SNAPSHOT)',
+  description: 'Demo project for Spring Boot',
+  group: 'com.example',
+  artifact: 'demo'
+};
+
 function ChatBot() {
+
+  const params = new URLSearchParams(window.location.search);
+  const sessionId = params.get('sessionId') || '';
+
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([
     { role: 'model', parts: [{ text: "Hello! I'm ConvertBot. How can I help you today?" }] }
   ]);
@@ -28,6 +55,29 @@ function ChatBot() {
   const [isLoading, setIsLoading] = useState(false);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+
+  const [projectState, setProjectState] = useState<ProjectState>('setup');
+  const [projectData, setProjectData] = useState<ProjectData>(DEFAULT_PROJECT_DATA);
+  const [projectStructure, setProjectStructure] = useState('');
+  const [downloadUrl, setDownloadUrl] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [isStateLoaded, setIsStateLoaded] = useState(false);
+  
+  const { session, isLoading: isSessionLoading } = useSession(sessionId, AppPrefix.ChatBot);
+  const { 
+      uploadedFiles, 
+      isUploading, 
+      isLoadingFiles, 
+      uploadFile, 
+      deleteFile, 
+      loadFiles, 
+      resetFiles 
+    } = useFileUpload();
+  const { addPopup } = usePopup();
+
+  const showPopup = useCallback((message: string, type: 'error' | 'warning' | 'info' = 'error') => {
+      addPopup(message, type);
+    }, [addPopup]);
   
   const chatHistoryRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -41,17 +91,46 @@ function ChatBot() {
     }
   }, [chatHistory]);
 
-  const handleFileUpload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      if (file.type.startsWith('image/')) {
-        const base64Image = await fileToBase64(file);
-        setUploadedImage(base64Image);
-      } else {
-        alert('Please select an image file.');
+  const handleFileUpload = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
+      if (!session?.id) {
+        showPopup('Session is not ready. Please try again in a moment.', 'error');
+        return;
       }
-    }
-  };
+  
+      if (projectState !== 'setup') {
+        showPopup('Cannot add files after project generation has started.', 'warning');
+        return;
+      }
+  
+      const files = Array.from(event.target.files || []);
+      const csvFiles = files.filter(file => file.name.toLowerCase().endsWith('.csv'));
+  
+      if (csvFiles.length === 0) {
+        showPopup('Only CSV files can be uploaded.', 'warning');
+        return;
+      }
+  
+      const totalFiles = uploadedFiles.length + csvFiles.length;
+      if (totalFiles > (session.maxFiles || 20)) {
+        showPopup(
+          `Maximum ${session.maxFiles || 20} files can be uploaded.\nCurrent: ${uploadedFiles.length} files, Adding: ${csvFiles.length} files`,
+          'error'
+        );
+        return;
+      }
+  
+      for (const file of csvFiles) {
+        try {
+          await uploadFile(session.id, file);
+          showPopup(`${file.name} file uploaded successfully.`, 'info');
+        } catch (error: unknown) {
+          console.error('Upload error:', error);
+          showPopup(`Failed to upload ${file.name}: ${getErrorMessage(error)}`, 'error');
+        }
+      }
+  
+      event.target.value = '';
+    }, [session, projectState, uploadedFiles.length, uploadFile, showPopup]);
 
   const handleSendMessage = async (event: FormEvent) => {
     event.preventDefault();
@@ -239,10 +318,11 @@ function ChatBot() {
           </button>
           <input
             type="file"
+            accept=".csv"
+            multiple
             ref={fileInputRef}
             onChange={handleFileUpload}
             style={{ display: 'none' }}
-            accept="image/*"
             id="file-upload"
           />
           <div className="input-wrapper">
@@ -284,8 +364,8 @@ function ChatBot() {
             </p>
             <div className="modal-actions">
               <button onClick={cancelNewSession} className="modal-button cancel">
-                Cancel
               </button>
+                Cancel
               <button onClick={confirmNewSession} className="modal-button confirm">
                 Confirm
               </button>
