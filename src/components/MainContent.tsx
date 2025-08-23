@@ -9,6 +9,7 @@ import GeneratingState from './GeneratingState';
 import ProjectResult from './ProjectResult';
 import ProjectError from './ProjectError';
 import type { ProjectState } from '../types/session';
+import { AppPrefix } from '../config/AppConsts';
 import './MainContent.css';
 
 interface MainContentProps {
@@ -40,7 +41,7 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
   const [errorMessage, setErrorMessage] = useState('');
   const [isStateLoaded, setIsStateLoaded] = useState(false);
 
-  const { session, isLoading: isSessionLoading } = useSession(sessionId, "CSV2Spring");
+  const { session, isLoading: isSessionLoading } = useSession(sessionId, AppPrefix.CSV2Spring);
   const { 
     uploadedFiles, 
     isUploading, 

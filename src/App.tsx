@@ -11,13 +11,16 @@ import ChatBotSessionPage from './pages/ChatBotSessionPage';
 // CSS imports
 import './App.css';
 
+// Constants
+import { AppPrefix } from './config/AppConsts';
+
 // 새 세션 생성 및 리디렉션 컴포넌트
 const RedirectToNewSession: React.FC = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
     const newSessionId = generateSessionId();
-    navigate(`/CSV2Spring/${newSessionId}`, {replace: true});
+    navigate(`/${AppPrefix.CSV2Spring}/${newSessionId}`, {replace: true});
   }, [navigate]);
 
   return (
@@ -52,7 +55,7 @@ const RedirectToNewChatBotSession: React.FC = () => {
   useEffect(() => {
     const newSessionId = generateSessionId();
     console.log("Redirecting to new Chat bot session:", newSessionId);
-    navigate(`/chatbot/${newSessionId}`, {replace: true});
+    navigate(`/${AppPrefix.ChatBot}/${newSessionId}`, {replace: true});
   }, [navigate]);
 
   return (
@@ -92,14 +95,14 @@ function App() {
               <Route path="/" element={<RedirectToNewSession/>}/>
 
               {/* New Chat bot - 새 세션으로 리디렉션 */}
-              <Route path="/chatbot" element={<RedirectToNewChatBotSession/>}/>
-              <Route path="/chatbot/:sessionId" element={<ChatBotSessionPage/>}/>
+              <Route path={`/${AppPrefix.ChatBot}`} element={<RedirectToNewChatBotSession/>}/>
+              <Route path={`/${AppPrefix.ChatBot}/:sessionId`} element={<ChatBotSessionPage/>}/>
 
               {/* CSV2Spring 경로 - 새 세션으로 리디렉션 */}
-              <Route path="/CSV2Spring" element={<RedirectToNewSession/>}/>
+              <Route path={`/${AppPrefix.CSV2Spring}`} element={<RedirectToNewSession/>}/>
 
               {/* 세션 페이지 - 유일한 실제 페이지 */}
-              <Route path="/CSV2Spring/:sessionId" element={<SessionPage/>}/>
+              <Route path={`/${AppPrefix.CSV2Spring}/:sessionId`} element={<SessionPage/>}/>
 
               {/* 모든 잘못된 경로 - 새 세션으로 리디렉션 */}
               <Route path="*" element={<RedirectToNewSession/>}/>

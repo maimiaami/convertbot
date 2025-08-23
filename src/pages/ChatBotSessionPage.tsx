@@ -6,12 +6,13 @@ import { useSession } from '../hooks/useSession';
 // import Footer from '../components/Footer';
 import ChatBot from '../pages/ChatBot';
 import PopupManager from '../components/PopupManager';
+import { AppPrefix } from '../config/AppConsts';
 
 const ChatBotSessionPage: React.FC = () => {
   const params = useParams();
   const sessionId = params.sessionId;
 
-  const { session, isLoading, error } = useSession(sessionId, "chatbot");
+  const { session, isLoading, error } = useSession(sessionId, AppPrefix.ChatBot);
 
   if (isLoading) {
     return (

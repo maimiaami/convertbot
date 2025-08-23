@@ -5,12 +5,13 @@ import Header from '../components/Header';
 import MainContent from '../components/MainContent';
 import Footer from '../components/Footer';
 import PopupManager from '../components/PopupManager';
+import { AppPrefix } from '../config/AppConsts';
 
 const SessionPage: React.FC = () => {
   const params = useParams();
   const sessionId = params.sessionId;
 
-  const { session, isLoading, error } = useSession(sessionId, "CSV2Spring");
+  const { session, isLoading, error } = useSession(sessionId, AppPrefix.CSV2Spring);
 
   if (isLoading) {
     return (
