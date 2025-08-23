@@ -40,7 +40,7 @@ const MainContent: React.FC<MainContentProps> = ({ sessionId }) => {
   const [errorMessage, setErrorMessage] = useState('');
   const [isStateLoaded, setIsStateLoaded] = useState(false);
 
-  const { session, isLoading: isSessionLoading } = useSession(sessionId);
+  const { session, isLoading: isSessionLoading } = useSession(sessionId, "CSV2Spring");
   const { 
     uploadedFiles, 
     isUploading, 

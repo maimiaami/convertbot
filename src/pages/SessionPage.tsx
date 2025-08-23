@@ -10,7 +10,7 @@ const SessionPage: React.FC = () => {
   const params = useParams();
   const sessionId = params.sessionId;
 
-  const { session, isLoading, error } = useSession(sessionId);
+  const { session, isLoading, error } = useSession(sessionId, "CSV2Spring");
 
   if (isLoading) {
     return (

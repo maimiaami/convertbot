@@ -3,9 +3,13 @@ import {BrowserRouter as Router, Route, Routes, useNavigate} from 'react-router-
 import {AppProvider} from './contexts/AppContext';
 import {PopupProvider} from './components/PopupContext';
 import {generateSessionId} from './utils/sessionUtils';
+
+// Session page imports
 import SessionPage from './pages/SessionPage';
+import ChatBotSessionPage from './pages/ChatBotSessionPage';
+
+// CSS imports
 import './App.css';
-import ChatBot from './pages/chatbot';
 
 // 새 세션 생성 및 리디렉션 컴포넌트
 const RedirectToNewSession: React.FC = () => {
@@ -41,6 +45,41 @@ const RedirectToNewSession: React.FC = () => {
   );
 };
 
+// 새 세션 생성 및 리디렉션 컴포넌트
+const RedirectToNewChatBotSession: React.FC = () => {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const newSessionId = generateSessionId();
+    console.log("Redirecting to new Chat bot session:", newSessionId);
+    navigate(`/chatbot/${newSessionId}`, {replace: true});
+  }, [navigate]);
+
+  return (
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        height: '100vh',
+        flexDirection: 'column',
+        gap: '1rem',
+        backgroundColor: '#FFFDF8'
+      }}>
+        <div style={{fontSize: '1.2rem', color: '#8b7355'}}>
+          Creating new session...
+        </div>
+        <div style={{
+          width: '50px',
+          height: '50px',
+          border: '3px solid #f3f3f3',
+          borderTop: '3px solid #FCA847',
+          borderRadius: '50%',
+          animation: 'spin 1s linear infinite'
+        }}/>
+      </div>
+  );
+};
+
 function App() {
   return (
       <AppProvider>
@@ -49,11 +88,12 @@ function App() {
             <Routes>
               {/* App 컴포넌트 내 라우팅 설정 */}
 
-              {/* New Chat bot - 새 세션으로 리디렉션 */}
-              <Route path="/chatbot" element={<ChatBot/>}/>
-
               {/* 루트 경로 - 새 세션으로 리디렉션 */}
               <Route path="/" element={<RedirectToNewSession/>}/>
+
+              {/* New Chat bot - 새 세션으로 리디렉션 */}
+              <Route path="/chatbot" element={<RedirectToNewChatBotSession/>}/>
+              <Route path="/chatbot/:sessionId" element={<ChatBotSessionPage/>}/>
 
               {/* CSV2Spring 경로 - 새 세션으로 리디렉션 */}
               <Route path="/CSV2Spring" element={<RedirectToNewSession/>}/>

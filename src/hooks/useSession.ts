@@ -6,7 +6,7 @@ import { useAppState } from './useAppHooks';
 import { apiClient, type SessionResponse, type SessionValidationResponse } from '../services/api';
 import { getErrorMessage } from '../types/error';
 
-export const useSession = (sessionId?: string) => {
+export const useSession = (sessionId?: string, appPrefix?: string) => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -50,7 +50,7 @@ export const useSession = (sessionId?: string) => {
 
   const redirectToSession = (targetSessionId: string) => {
     logSessionOperation('Redirecting to session', targetSessionId);
-    navigate(`/CSV2Spring/${targetSessionId}`, { replace: true });
+    navigate(`/${appPrefix}/${targetSessionId}`, { replace: true });
   };
 
   const setSessionFromResponse = (response: SessionResponse | SessionValidationResponse, fileCount = 0) => {
