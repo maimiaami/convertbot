@@ -5,6 +5,7 @@ import {PopupProvider} from './components/PopupContext';
 import {generateSessionId} from './utils/sessionUtils';
 import SessionPage from './pages/SessionPage';
 import './App.css';
+import ChatBot from './pages/chatbot';
 
 // 새 세션 생성 및 리디렉션 컴포넌트
 const RedirectToNewSession: React.FC = () => {
@@ -46,6 +47,11 @@ function App() {
         <PopupProvider>
           <Router>
             <Routes>
+              {/* App 컴포넌트 내 라우팅 설정 */}
+
+              {/* New Chat bot - 새 세션으로 리디렉션 */}
+              <Route path="/chatbot" element={<ChatBot/>}/>
+
               {/* 루트 경로 - 새 세션으로 리디렉션 */}
               <Route path="/" element={<RedirectToNewSession/>}/>
 
