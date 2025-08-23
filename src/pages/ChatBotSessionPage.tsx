@@ -46,18 +46,18 @@ const ChatBotSessionPage: React.FC = () => {
   }
 
   return (
-    <div className="App">
+    <div className="ChatBotApp">
       <ChatBot/>
 
       {/* 팝업 매니저를 App 레벨에서 렌더링 */}
       <PopupManager />
 
       {/* 개발용 세션 정보 표시 (나중에 제거) */}
-      <div className="session-info">
+      {/* <div className="session-info">
         Session: {session.id}<br />
         Expires: {new Date(session.expiresAt).toLocaleTimeString()}<br />
         Files: {session.fileCount}/{session.maxFiles}<br />
-      </div>
+      </div> */}
     </div>
   );
 };
