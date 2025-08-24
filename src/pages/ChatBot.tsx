@@ -157,7 +157,8 @@ function ChatBot() {
 
     const fileToRemove = uploadedFiles[indexToRemove];
     if (!fileToRemove) {
-      showPopup('File to delete not found.', 'error');
+      //showPopup('File to delete not found.', 'error');
+      addModelMessage('✖ File to delete not found.');
       return;
     }
 
@@ -339,9 +340,8 @@ function ChatBot() {
   };
 
   const handleNewSessionClick = () => {
-    if (userHasInteracted) {
-      setIsConfirmModalOpen(true);
-    }
+    if (chatHistory.length <= 1) return;
+    setIsConfirmModalOpen(true);
   };
 
   const confirmNewSession = () => {
@@ -372,6 +372,9 @@ function ChatBot() {
           if (session.projectData.projectStructure) {
             setProjectStructure(session.projectData.projectStructure);
           }
+
+          // Summarize session state
+          addModelMessage(`✔ Session restored. \nProject Name: ${session.projectData.name} \nProject State: ${session.projectState}`);
         }
 
         if (session.projectState === 'failed') {
@@ -438,7 +441,7 @@ function ChatBot() {
                   className="header-button"
                   aria-label="New session"
                   title="New session"
-                  disabled={!userHasInteracted}
+                  disabled={chatHistory.length < 1}
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
