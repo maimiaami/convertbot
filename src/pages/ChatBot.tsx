@@ -238,7 +238,7 @@ function ChatBot() {
   └── README.md`;
     }, [projectData, packageName]);
 
-  const handleGenerate = useCallback(async (event: FormEvent) => {
+  const handleGenerate = async (event: FormEvent) => {
     event.preventDefault();
     const userMessage = userInput;
     if (!userMessage.trim() && !uploadedFiles) return;
@@ -302,15 +302,7 @@ function ChatBot() {
       setIsLoading(false);
       showPopup(`Project generation failed: ${getErrorMessage(error)}`, 'error');
     }
-  }, [
-    validateProjectSettings,
-    session?.id,
-    projectData,
-    clearPolling,
-    updateSessionState,
-    generateProjectStructure,
-    showPopup
-  ]);
+  }
 
   const handleSaveConversation = () => {
     if (!userHasInteracted) return;
