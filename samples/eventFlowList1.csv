@@ -1,0 +1,22 @@
+Exposed Service ID,Exposed Service Name,Exposed Service Desc,Level,Service Layer,Step No.,Component ID,Service ID,Service Name
+BRBookCopyAdd,도서카피추가등록,,1,BR,,BookInfoMng,BRBookCopyAdd,도서카피추가등록
+,,,-2,BR,2,Common,BRCreateBookCopySeq,도서카피번호생성
+,,,3,DA,2,ELBOOKCOPY,DAMaxBookSeqSel,도서번호별최대일련번호조회
+,,,-2,DA,4,ELBOOKCOPY,DABookCopyIns,
+BRBookCopyDel,도서카피삭제,,1,BR,,BookInfoMng,BRBookCopyDel,도서카피삭제
+,,,-2,DA,3,ELBOOKCOPY,DABookCopyDelOne,도서번호별카피정보한건삭제
+BRBookCopyUpd,도서카피수정,,1,BR,,BookInfoMng,BRBookCopyUpd,도서카피수정
+,,,-2,DA,3,ELBOOKCOPY,DABookCopyUpdOne,
+BRBookInfoDel,도서정보삭제,,1,BR,,BookInfoMng,BRBookInfoDel,도서정보삭제
+,,,-2,DA,2,ELBOOKCOPY,DABookCopyCountSel,도서번호별카피개수조회
+,,,-2,DA,5,ELBOOKMASTER,DABookMasterDelOne,도서마스터정보한건삭제
+BRBookInfoIns,도서정보등록,,1,BR,,BookInfoMng,BRBookInfoIns,도서정보등록
+,,,-2,BR,2,Common,BRCreateBookMasterID,도서마스터번호생성
+,,,3,DA,2,ELBOOKMASTER,DAMaxBookIdSel,
+,,,-2,DA,3,ELBOOKMASTER,DABookMasterInsOne,도서마스터정보입력
+,,,-2,DA,6,ELBOOKCOPY,DABookCopyIns,
+BRBookInfoSel,도서정보조회,,1,BR,,BookInfoMng,BRBookInfoSel,도서정보조회
+,,,-2,DA,2,ELBOOKMASTER,DABookMasterSelOne,도서마스터정보한건조회
+,,,-2,DA,3,ELBOOKCOPY,DABookCopySelAll,도서번호별카피정보모두조회
+BRBookMasterSearch,도서검색,,1,BR,,BookInfoMng,BRBookMasterSearch,도서검색
+,,,-2,DA,2,ELBOOKMASTERSearch,DABookMasterSearch,
