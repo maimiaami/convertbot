@@ -31,6 +31,7 @@ export interface SessionState {
     artifact: string;
     projectStructure?: string;
   };
+  downloadUrl: string | null;
 }
 
 export interface AppState {
@@ -54,6 +55,7 @@ export type AppAction =
       maxFiles: number;
       projectState?: ProjectState;
       projectData?: SessionState['projectData'];
+      downloadUrl?: string;
     }
   }
   | { type: 'CLEAR_SESSION' }
@@ -85,6 +87,7 @@ const createInitialSession = (): SessionState => ({
   fileCount: 0,
   maxFiles: 20,
   projectState: 'setup',
+  downloadUrl: null
 });
 
 const createCleanState = (currentState: AppState): AppState => ({
@@ -127,6 +130,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
           maxFiles: action.payload.maxFiles,
           projectState: action.payload.projectState || 'setup',
           projectData: action.payload.projectData,
+          downloadUrl: action.payload.downloadUrl || null
         },
       };
 

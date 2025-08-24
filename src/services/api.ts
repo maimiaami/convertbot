@@ -8,6 +8,7 @@ export interface SessionResponse {
   expiresAt: number;
   createdAt: number;
   maxFiles: number;
+  downloadUrl: string;
 }
 
 export interface SessionValidationResponse {

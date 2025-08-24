@@ -55,8 +55,8 @@ function ChatBot() {
   const [projectState, setProjectState] = useState<ProjectState>('setup');
   const [projectData, setProjectData] = useState<ProjectData>(DEFAULT_PROJECT_DATA);
   const [projectStructure, setProjectStructure] = useState('');
-  const [downloadUrl, setDownloadUrl] = useState('');
-  const [errorMessage, setErrorMessage] = useState('');
+  //const [downloadUrl, setDownloadUrl] = useState('');
+  //const [errorMessage, setErrorMessage] = useState('');
   const [isStateLoaded, setIsStateLoaded] = useState(false);
   
   const { session, isLoading: isSessionLoading } = useSession(sessionId, AppPrefix.ChatBot);
@@ -220,7 +220,7 @@ function ChatBot() {
 
     //showPopup('Starting project download.', 'info');
     addModelMessage('✔ Starting project download...');
-  }, [downloadUrl, projectData.artifact, showPopup]);
+  }, [projectData.artifact, showPopup]);
 
   
   const validateProjectSettings = useCallback((): string[] => {
@@ -307,7 +307,7 @@ function ChatBot() {
 
     try {
       clearPolling();
-      setErrorMessage('');
+      //setErrorMessage('');
       
       await updateSessionState('generating', projectData);
 
@@ -317,16 +317,16 @@ function ChatBot() {
 
       if (result.status === 'completed' && result.downloadUrl) {
         setProjectState('completed');
-        setDownloadUrl(result.downloadUrl);
-        //setProjectStructure(generateProjectStructure());
+        //setDownloadUrl(result.downloadUrl);
+        setProjectStructure(generateProjectStructure());
         addModelCode('✔ Project structure:', generateProjectStructure());
         setIsLoading(false);
         //showPopup('Project generation completed!', 'info');
         addModelMessage('✔ Project generation completed! You can now download your project.');
         addModelDownloadURL('✔ Your download is ready', result.downloadUrl);
       } else if (result.status === 'failed') {
-        const errorMsg = result.error || 'Project generation failed.';
-        setErrorMessage(errorMsg);
+        //const errorMsg = result.error || 'Project generation failed.';
+        //setErrorMessage(errorMsg);
         setProjectState('failed');
         setIsLoading(false);
         //showPopup('Project generation failed.', 'error');
@@ -334,8 +334,9 @@ function ChatBot() {
       }
     } catch (error: unknown) {
       console.error('[MainContent] Project generation failed:', error);
-      const errorMsg = `Error occurred during project generation: ${getErrorMessage(error)}`;
-      setErrorMessage(errorMsg);
+      //const errorMsg = `Error occurred during project generation: ${getErrorMessage(error)}`;
+      //setErrorMessage(errorMsg);
+      addModelCode('✖ Project generation failed:', getErrorMessage(error));
       setProjectState('failed');
       setIsLoading(false);
       //showPopup(`Project generation failed: ${getErrorMessage(error)}`, 'error');
@@ -394,12 +395,14 @@ function ChatBot() {
       if (session.projectData) {
         setProjectData(session.projectData);
         if (session.projectData.projectStructure) {
-          setProjectStructure(session.projectData.projectStructure);
+          //setProjectStructure(session.projectData.projectStructure);
+          addModelCode('✔ Project structure restored:', session.projectData.projectStructure);
         }
       }
       
       if (session.projectState === 'failed') {
-        setErrorMessage('Previous project generation failed.');
+        //setErrorMessage('Previous project generation failed.');
+        addModelMessage('✖ Previous project generation failed.');
       }
     }
     
@@ -407,9 +410,10 @@ function ChatBot() {
 
     // Summarize session state
     //console.log('states: ', session?.id, session?.projectState, session?.projectData, isStateLoaded);
-    if (!isStateLoaded) {
-      addModelMessage(`✔ Session restored. \nProject Name: ${session?.projectData?.name} \nProject State: ${session?.projectState}`);
-    } 
+    //if (!isStateLoaded) {
+    //  addModelMessage(`✔ Session restored. \nProject Name: ${session?.projectData?.name} \nProject State: ${session?.projectState}`);
+    //  addModelCode('✔ Project structure:', projectStructure || generateProjectStructure());
+    //} 
 
     if (session?.id) {
       loadFiles(session.id).catch(err => {
@@ -439,6 +443,28 @@ function ChatBot() {
       clearPolling();
     }
   }, [session?.id, projectState, clearPolling]);
+
+  useEffect(() => {
+    // Recover session state
+    if (isStateLoaded && session?.id && session?.projectState != 'setup') {
+      // Restore project information
+      addModelMessage(`✔ Project settings found. \nProject Name: ${session?.projectData?.name} \nProject State: ${session?.projectState}`);
+
+      // Restore project structure
+      if (session?.projectState === 'failed') {
+        addModelMessage('✖ Last project generation failed');
+      } else {
+        addModelCode('✔ Project structure:', projectStructure || generateProjectStructure());
+      }
+
+      // Restore download link
+      console.log("!!!!!!!!");
+      console.log(session);
+      if (session?.projectState === 'completed' && session?.downloadUrl) {
+        addModelDownloadURL('✔ Your download is ready', session.downloadUrl);
+      }
+    }
+  }, [isStateLoaded])
 
   return (
     <>
@@ -496,6 +522,7 @@ function ChatBot() {
                         return (
                           <pre key={partIndex} 
                             style={{
+                              marginTop: '8px',
                               overflowX: 'auto',
                               maxWidth: '100%',
                               background: '#f6f8fa',
@@ -514,6 +541,7 @@ function ChatBot() {
                             key={partIndex}
                             className="download-btn"
                             onClick={() => handleDownload(part.download || '')}
+                            style={{ marginTop: '8px' }}
                           >
                             Download Project
                           </button>

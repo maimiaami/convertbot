@@ -16,6 +16,7 @@ export interface SessionData {
     artifact: string;
     projectStructure?: string;
   };
+  downloadUrl: string;
 }
 
 export interface RouteParams {

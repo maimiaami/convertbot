@@ -66,7 +66,8 @@ export const useSession = (sessionId?: string, appPrefix?: string) => {
       fileCount,
       response.maxFiles,
       projectState,
-      projectData
+      projectData,
+      response.downloadUrl
     );
   };
 
@@ -288,7 +289,8 @@ export const useSession = (sessionId?: string, appPrefix?: string) => {
     fileCount: session.fileCount,
     maxFiles: session.maxFiles,
     projectState: session.projectState || 'setup',
-    projectData: session.projectData
+    projectData: session.projectData,
+    downloadUrl: session.downloadUrl || ''
   } : null;
 
   return {

@@ -39,11 +39,12 @@ export const useAppState = () => {
     fileCount: number = 0,
     maxFiles: number = 20,
     projectState?: ProjectState,
-    projectData?: SessionState['projectData']
+    projectData?: SessionState['projectData'],
+    downloadUrl?: string
   ) => {
     dispatch({
       type: 'SET_SESSION',
-      payload: { id, expiresAt, fileCount, maxFiles, projectState, projectData }
+      payload: { id, expiresAt, fileCount, maxFiles, projectState, projectData, downloadUrl }
     });
   };
 
