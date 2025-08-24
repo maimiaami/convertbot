@@ -618,7 +618,7 @@ function ChatBot() {
                     <input
                       className="chat-input"
                       value={userInput}
-                      onChange={(e) => {const v=e.target.value; console.log(v); setUserInput(v);}}
+                      onChange={(e) => setUserInput(e.target.value)}
                       placeholder="Ask me anything..."
                       aria-label="Chat input"
                     />
