@@ -341,7 +341,7 @@ function ChatBot() {
       setIsLoading(false);
       //showPopup(`Project generation failed: ${getErrorMessage(error)}`, 'error');
       //addModelMessage(`✖ Project generation failed due to an error. <code>${getErrorMessage(error)}</code>`);
-      addModelCode('✖ Project generation failed:', getErrorMessage(error));
+      //addModelCode('✖ Project generation failed:', getErrorMessage(error));
     }
   }
 
