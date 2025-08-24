@@ -50,7 +50,7 @@ function ChatBot() {
 
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
 
-  const [packageName, setPackageName] = useState('com.example.demo');
+  const [packageName] = useState('com.example.demo');
 
   const [projectState, setProjectState] = useState<ProjectState>('setup');
   const [projectData, setProjectData] = useState<ProjectData>(DEFAULT_PROJECT_DATA);

@@ -106,6 +106,21 @@ npm run dev
 # http://localhost:5173
 ```
 
+## How to build and serve
+### Build the project
+
+    npm run build
+
+the built version will be put in `dist` folder.
+
+### How to serve the project on the local
+
+    # Make sure serve is ready
+    npm install --global serve
+
+    # Run the local web server at 5173
+    serve -s dist -p 5173
+
 ## 📖 사용법
 
 1. **CSV 업로드** - 드래그&드롭으로 파일 업로드
