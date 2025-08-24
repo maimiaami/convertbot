@@ -575,7 +575,7 @@ function ChatBot() {
                     <h5>Uploaded CSV Files ({uploadedFiles.length}/20)</h5>
                     <div className="files-list" style={{display: 'flex', gap: '8px', flexDirection: 'row', overflowX: 'auto', paddingBottom: '8px'}}>
                       {uploadedFiles.map((fileInfo, index) => (
-                        <div key={index} className="file-item" style={{display:'flex', flex: '0 0 auto'}}>
+                        <div key={index} className="file-item" style={{display:'flex', flex: '0 0 auto', flexDirection: 'row', alignItems:'center'}}>
                           <div className="file-info">
                             <span className="file-icon">📄</span>
                             <span className="file-name">{fileInfo.filename}</span>
