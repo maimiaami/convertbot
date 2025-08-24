@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import { useEffect, useState, useCallback, useRef, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, useCallback, useRef, type FormEvent } from 'react';
 import type { ProjectState } from '../types/session';
 import { useSession } from '../hooks/useSession';
 import { useFileUpload } from '../hooks/useFileUpload';
@@ -47,7 +47,7 @@ function ChatBot() {
   const [userInput, setUserInput] = useState('');
 
   const [isLoading, setIsLoading] = useState(false);
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
 
   const [packageName, setPackageName] = useState('com.example.demo');
@@ -62,8 +62,8 @@ function ChatBot() {
   const { session, isLoading: isSessionLoading } = useSession(sessionId, AppPrefix.ChatBot);
   const { 
       uploadedFiles, 
-      isUploading, 
-      isLoadingFiles, 
+      //isUploading, 
+      //isLoadingFiles, 
       uploadFile, 
       deleteFile, 
       loadFiles, 
@@ -117,7 +117,7 @@ function ChatBot() {
       ...prev,
       { role: 'model', parts: [
           { text: msg, type: 'text' },
-          { text: code, type: 'code' }
+          { text: '', code: code, type: 'code' }
         ]
       }
     ]);
@@ -194,19 +194,19 @@ function ChatBot() {
   }, [session?.id, projectState, uploadedFiles, deleteFile, showPopup]);
   
   // Handle project download
-  const handleDownload = useCallback(() => {
-    if (!downloadUrl) {
+  const handleDownload = useCallback((dlUrl: string) => {
+    if (!dlUrl) {
       showPopup('Download URL is not ready.', 'error');
       return;
     }
 
     const link = document.createElement('a');
-    link.href = downloadUrl;
+    link.href = dlUrl;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
 
     try {
-      const urlObj = new URL(downloadUrl);
+      const urlObj = new URL(dlUrl);
       const pathParts = urlObj.pathname.split('/');
       const filename = pathParts[pathParts.length - 1] || `${projectData.artifact}-project.zip`;
       link.download = filename;
@@ -218,7 +218,8 @@ function ChatBot() {
     link.click();
     document.body.removeChild(link);
 
-    showPopup('Starting project download.', 'info');
+    //showPopup('Starting project download.', 'info');
+    addModelMessage('✔ Starting project download...');
   }, [downloadUrl, projectData.artifact, showPopup]);
 
   
@@ -318,11 +319,11 @@ function ChatBot() {
         setProjectState('completed');
         setDownloadUrl(result.downloadUrl);
         //setProjectStructure(generateProjectStructure());
-        addModelCode('Project structure:', generateProjectStructure());
+        addModelCode('✔ Project structure:', generateProjectStructure());
         setIsLoading(false);
         //showPopup('Project generation completed!', 'info');
         addModelMessage('✔ Project generation completed! You can now download your project.');
-        addModelDownloadURL('Your download is ready', result.downloadUrl);
+        addModelDownloadURL('✔ Your download is ready', result.downloadUrl);
       } else if (result.status === 'failed') {
         const errorMsg = result.error || 'Project generation failed.';
         setErrorMessage(errorMsg);
@@ -385,37 +386,45 @@ function ChatBot() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!session?.id || isStateLoaded) return;
+  const loadSessionState = () => {
+    console.log('[MainContent] Loading session state...');
+    if (session?.projectState) {
+      setProjectState(session.projectState);
 
-    const loadSessionState = () => {
-      console.log('[MainContent] Loading session state...');
-      if (session.projectState) {
-        setProjectState(session.projectState);
-
-        if (session.projectData) {
-          setProjectData(session.projectData);
-          if (session.projectData.projectStructure) {
-            setProjectStructure(session.projectData.projectStructure);
-          }
-
-          // Summarize session state
-          addModelMessage(`✔ Session restored. \nProject Name: ${session.projectData.name} \nProject State: ${session.projectState}`);
-        }
-
-        if (session.projectState === 'failed') {
-          setErrorMessage('Previous project generation failed.');
+      if (session.projectData) {
+        setProjectData(session.projectData);
+        if (session.projectData.projectStructure) {
+          setProjectStructure(session.projectData.projectStructure);
         }
       }
+      
+      if (session.projectState === 'failed') {
+        setErrorMessage('Previous project generation failed.');
+      }
+    }
+    
+    setIsStateLoaded(true);
 
-      setIsStateLoaded(true);
+    // Summarize session state
+    //console.log('states: ', session?.id, session?.projectState, session?.projectData, isStateLoaded);
+    if (!isStateLoaded) {
+      addModelMessage(`✔ Session restored. \nProject Name: ${session?.projectData?.name} \nProject State: ${session?.projectState}`);
+    } 
+
+    if (session?.id) {
       loadFiles(session.id).catch(err => {
         console.error('[MainContent] Failed to load files:', getErrorMessage(err));
       });
-    };
+    }
+  };
+
+  useEffect(() => {
+    console.log('session: ', session, ' isStateLoaded: ', isStateLoaded);
+    if (!session?.id || isStateLoaded) return;
 
     loadSessionState();
-  }, [session?.id, session?.projectState, session?.projectData, isStateLoaded, loadFiles]);
+
+  }, [session?.id, session?.projectState, session?.projectData]);
 
   useEffect(() => {
     if (!session?.id) {
@@ -485,7 +494,16 @@ function ChatBot() {
                       }
                       if (part.type === 'code') {
                         return (
-                          <pre key={partIndex}>
+                          <pre key={partIndex} 
+                            style={{
+                              overflowX: 'auto',
+                              maxWidth: '100%',
+                              background: '#f6f8fa',
+                              borderRadius: '4px',
+                              lineHeight: '1.1',
+                              padding: '8px',
+                              fontSize: '0.95em',
+                            }}>
                             <code>{part.code || part.text}</code>
                           </pre>
                         );
@@ -495,7 +513,7 @@ function ChatBot() {
                           <button
                             key={partIndex}
                             className="download-btn"
-                            onClick={() => window.open(part.download || part.text, '_blank')}
+                            onClick={() => handleDownload(part.download || '')}
                           >
                             Download Project
                           </button>
@@ -585,7 +603,7 @@ function ChatBot() {
                       </button>
                     )}
                 </div>
-                <button type="submit" className="icon-button" disabled={isLoading || (!userInput.trim() && !uploadedImage)} aria-label="Send message">
+                <button type="submit" className="icon-button" disabled={isLoading || (!userInput.trim())} aria-label="Send message">
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
                   </svg>
