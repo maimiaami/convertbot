@@ -156,10 +156,12 @@ function ChatBot() {
     for (const file of csvFiles) {
       try {
         await uploadFile(session.id, file);
-        showPopup(`${file.name} file uploaded successfully.`, 'info');
+        //showPopup(`${file.name} file uploaded successfully.`, 'info');
+        addModelMessage(`✔ ${file.name} file uploaded successfully.`);
       } catch (error: unknown) {
         console.error('Upload error:', error);
-        showPopup(`Failed to upload ${file.name}: ${getErrorMessage(error)}`, 'error');
+        //showPopup(`Failed to upload ${file.name}: ${getErrorMessage(error)}`, 'error');
+        addModelMessage(`✖ Failed to upload ${file.name}: ${getErrorMessage(error)}`);
       }
     }
 
@@ -173,7 +175,8 @@ function ChatBot() {
     }
 
     if (projectState !== 'setup') {
-      showPopup('Cannot delete files after project generation has started.', 'warning');
+      // showPopup('Cannot delete files after project generation has started.', 'warning');
+      addModelMessage('✖ Cannot delete files after project generation has started.');
       return;
     }
 
@@ -186,10 +189,12 @@ function ChatBot() {
 
     try {
       await deleteFile(session.id, fileToRemove.fileId);
-      showPopup(`${fileToRemove.filename} file removed.`, 'info');
+      //showPopup(`${fileToRemove.filename} file removed.`, 'info');
+      addModelMessage(`✔ ${fileToRemove.filename} file removed.`);
     } catch (error: unknown) {
       console.error('Delete error:', error);
-      showPopup(`Failed to delete file: ${getErrorMessage(error)}`, 'error');
+      //showPopup(`Failed to delete file: ${getErrorMessage(error)}`, 'error');
+      addModelMessage(`✖ Failed to delete file: ${getErrorMessage(error)}`);
     }
   }, [session?.id, projectState, uploadedFiles, deleteFile, showPopup]);
   
