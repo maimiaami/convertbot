@@ -278,7 +278,7 @@ function ChatBot() {
 
     setIsLoading(true);
 
-    console.log('User message:', userMessage);
+    //console.log('User message:', userMessage);
     
     // Add user message to history
     const userHistoryMessage = { role: 'user', parts: [{ text: userMessage, type: "text" }] } as ChatMessage;
@@ -338,7 +338,8 @@ function ChatBot() {
       setProjectState('failed');
       setIsLoading(false);
       //showPopup(`Project generation failed: ${getErrorMessage(error)}`, 'error');
-      addModelMessage(`✖ Project generation failed due to an error. <code>${getErrorMessage(error)}</code>`);
+      //addModelMessage(`✖ Project generation failed due to an error. <code>${getErrorMessage(error)}</code>`);
+      addModelCode('✖ Project generation failed:', getErrorMessage(error));
     }
   }
 
