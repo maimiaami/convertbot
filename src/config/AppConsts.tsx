@@ -1,6 +1,6 @@
 // Define global route prefixes as a constant object
 export const AppPrefix = {
-  ChatBot: "wonmina",
+  ChatBot: "convertbot",
   CSV2Spring: "csv2spring",
 } as const;
 

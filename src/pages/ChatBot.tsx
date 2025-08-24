@@ -112,6 +112,17 @@ function ChatBot() {
     ]);
   }, []);
 
+  const addModelCode = useCallback((msg:string, code: string) => {
+    setChatHistory(prev => [
+      ...prev,
+      { role: 'model', parts: [
+          { text: msg, type: 'text' },
+          { text: code, type: 'code' }
+        ]
+      }
+    ]);
+  }, []);
+
   const handleFileUpload = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!session?.id) {
       showPopup('Session is not ready. Please try again in a moment.', 'error');
@@ -306,7 +317,8 @@ function ChatBot() {
       if (result.status === 'completed' && result.downloadUrl) {
         setProjectState('completed');
         setDownloadUrl(result.downloadUrl);
-        setProjectStructure(generateProjectStructure());
+        //setProjectStructure(generateProjectStructure());
+        addModelCode('Project structure:', generateProjectStructure());
         setIsLoading(false);
         //showPopup('Project generation completed!', 'info');
         addModelMessage('✔ Project generation completed! You can now download your project.');
