@@ -15,7 +15,7 @@ import { useNavigate } from 'react-router-dom';
 
 interface ChatMessage {
   role: 'user' | 'model';
-  parts: { text: string, type: 'code' | 'text' | 'download' }[];
+  parts: { text: string, code?: string, download?:string, type: 'code' | 'text' | 'download' }[];
 }
 
 interface ProjectData {
@@ -98,6 +98,17 @@ function ChatBot() {
     setChatHistory(prev => [
       ...prev,
       { role: 'model', parts: [{ text: message, type: 'text' }] }
+    ]);
+  }, []);
+
+  const addModelDownloadURL = useCallback((msg:string, url: string) => {
+    setChatHistory(prev => [
+      ...prev,
+      { role: 'model', parts: [
+          { text: msg, type: 'text' },
+          { text: '', download: url, type: 'download' }
+        ]
+      }
     ]);
   }, []);
 
@@ -299,6 +310,7 @@ function ChatBot() {
         setIsLoading(false);
         //showPopup('Project generation completed!', 'info');
         addModelMessage('✔ Project generation completed! You can now download your project.');
+        addModelDownloadURL('Your download is ready', result.downloadUrl);
       } else if (result.status === 'failed') {
         const errorMsg = result.error || 'Project generation failed.';
         setErrorMessage(errorMsg);
@@ -364,6 +376,7 @@ function ChatBot() {
     if (!session?.id || isStateLoaded) return;
 
     const loadSessionState = () => {
+      console.log('[MainContent] Loading session state...');
       if (session.projectState) {
         setProjectState(session.projectState);
 
@@ -451,8 +464,33 @@ function ChatBot() {
             </header>
             <div className="chat-history" ref={chatHistoryRef}>
               {chatHistory.map((msg, index) => (
-                <div key={index} className={`message ${msg.role}`}>
-                  {msg.parts.map((part, partIndex) => part.text).join('')}
+                <div key={index} className={`message ${msg.role}`} style={{display: 'flex', flexDirection: 'column'}}>
+                  {
+                    msg.parts.map((part, partIndex) => {
+                      if (part.type === 'text') {
+                        return <p key={partIndex}>{part.text}</p>;
+                      }
+                      if (part.type === 'code') {
+                        return (
+                          <pre key={partIndex}>
+                            <code>{part.code || part.text}</code>
+                          </pre>
+                        );
+                      }
+                      if (part.type === 'download') {
+                        return (
+                          <button
+                            key={partIndex}
+                            className="download-btn"
+                            onClick={() => window.open(part.download || part.text, '_blank')}
+                          >
+                            Download Project
+                          </button>
+                        );
+                      }
+                      return null;
+                    })
+                  }
                 </div>
               ))}
               {isLoading && (
