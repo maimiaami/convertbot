@@ -11,6 +11,7 @@ import { getErrorMessage } from '../types/error';
 import { AppPrefix } from '../config/AppConsts';
 import { apiClient } from '../services/api';
 import './ChatBot.css'
+import { useNavigate } from 'react-router-dom';
 
 interface ChatMessage {
   role: 'user' | 'model';
@@ -35,7 +36,7 @@ const DEFAULT_PROJECT_DATA: ProjectData = {
 };
 
 function ChatBot() {
-
+  const navigate = useNavigate();
   const params = new URLSearchParams(window.location.search);
   const sessionId = params.get('sessionId') || '';
 
@@ -93,6 +94,13 @@ function ChatBot() {
     }
   }, [session?.id]);
 
+  const addModelMessage = useCallback((message: string) => {
+    setChatHistory(prev => [
+      ...prev,
+      { role: 'model', parts: [{ text: message, type: 'text' }] }
+    ]);
+  }, []);
+
   const handleFileUpload = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!session?.id) {
       showPopup('Session is not ready. Please try again in a moment.', 'error');
@@ -100,7 +108,8 @@ function ChatBot() {
     }
 
     if (projectState !== 'setup') {
-      showPopup('Cannot add files after project generation has started.', 'warning');
+      //showPopup('Cannot add files after project generation has started.', 'warning');
+      addModelMessage('✖ Cannot add files after project generation has started.');
       return;
     }
 
@@ -108,7 +117,8 @@ function ChatBot() {
     const csvFiles = files.filter(file => file.name.toLowerCase().endsWith('.csv'));
 
     if (csvFiles.length === 0) {
-      showPopup('Only CSV files can be uploaded.', 'warning');
+      //showPopup('Only CSV files can be uploaded.', 'warning');
+      addModelMessage('✖ Only CSV files can be uploaded.');
       return;
     }
 
@@ -286,13 +296,15 @@ function ChatBot() {
         setDownloadUrl(result.downloadUrl);
         setProjectStructure(generateProjectStructure());
         setIsLoading(false);
-        showPopup('Project generation completed!', 'info');
+        //showPopup('Project generation completed!', 'info');
+        addModelMessage('✔ Project generation completed! You can now download your project.');
       } else if (result.status === 'failed') {
         const errorMsg = result.error || 'Project generation failed.';
         setErrorMessage(errorMsg);
         setProjectState('failed');
         setIsLoading(false);
-        showPopup('Project generation failed.', 'error');
+        //showPopup('Project generation failed.', 'error');
+        addModelMessage('✖ Project generation failed.');
       }
     } catch (error: unknown) {
       console.error('[MainContent] Project generation failed:', error);
@@ -300,7 +312,8 @@ function ChatBot() {
       setErrorMessage(errorMsg);
       setProjectState('failed');
       setIsLoading(false);
-      showPopup(`Project generation failed: ${getErrorMessage(error)}`, 'error');
+      //showPopup(`Project generation failed: ${getErrorMessage(error)}`, 'error');
+      addModelMessage(`✖ Project generation failed due to an error. <code>${getErrorMessage(error)}</code>`);
     }
   }
 
@@ -332,10 +345,9 @@ function ChatBot() {
   };
 
   const confirmNewSession = () => {
-    setChatHistory([
-        { role: 'model', parts: [{ text: "Hello! I'm ConvertBot. How can I help you today?", type: "text" }] }
-    ]);
-    setIsConfirmModalOpen(false);
+    console.log('User confirmed starting a new session.');
+    // Redirect to a new session
+    navigate(`/${AppPrefix.ChatBot}/`, {replace: true});
   };
   
   const cancelNewSession = () => {
